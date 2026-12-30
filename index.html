@@ -4,8 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>APEX VELOCITY — Photorealistic World Circuit Racer</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="./vendor/three.min.js"></script>
+  <script>if (!window.THREE) { document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>'); }</script>
+  <script src="./vendor/GLTFLoader.js"></script>
+  <script>if (!window.THREE || !THREE.GLTFLoader) { document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/examples/js/loaders/GLTFLoader.js"><\/script>'); }</script>
   <style>
     /* System high-contrast typography — zero external font blocking so UI boots instantaneously */
     button, .side-btn, .nitro-center-btn, .drift-center-btn, .loc-option, .car-option, .pill-btn, .toggle-card, .icon-btn { touch-action: manipulation; cursor: pointer; }
