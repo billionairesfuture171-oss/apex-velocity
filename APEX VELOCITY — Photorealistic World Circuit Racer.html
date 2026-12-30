@@ -4712,24 +4712,36 @@
         ramIntake.position.set(0, 0.91, 1.24);
         bodyGroup.add(noseMesh, ramIntake);
 
-        // Sculpted Left/Right Aerodynamic Side Fairing Cowls (compound-curved loft, framing engine cleanly behind front wheel!)
-        const sideFairingLoft = createLoftedSymmetricGeo([
-          { z: 0.02, pts: [[0.145, 0.44], [0.205, 0.47], [0.225, 0.62], [0.200, 0.78], [0.155, 0.83]] },
-          { z: 0.24, pts: [[0.155, 0.43], [0.235, 0.47], [0.258, 0.65], [0.228, 0.83], [0.168, 0.88]] },
-          { z: 0.46, pts: [[0.150, 0.44], [0.228, 0.50], [0.248, 0.68], [0.220, 0.86], [0.162, 0.90]] },
-          { z: 0.66, pts: [[0.130, 0.50], [0.192, 0.58], [0.214, 0.72], [0.194, 0.86], [0.142, 0.91]] }
-        ], { zSubdiv: 3, ringSubdiv: 2, creaseDeg: 44 });
-        const sideFairingMesh = new THREE.Mesh(sideFairingLoft, paintMat);
-        sideFairingMesh.castShadow = true; sideFairingMesh.receiveShadow = true;
-        bodyGroup.add(sideFairingMesh);
+        // Sculpted Left/Right Aerodynamic Side Fairing Cowls (separate curved shells framing engine cleanly behind front wheel!)
+        const fairingShape = new THREE.Shape();
+        fairingShape.moveTo(-0.32, -0.18);
+        fairingShape.quadraticCurveTo(0.02, -0.22, 0.30, -0.13);
+        fairingShape.quadraticCurveTo(0.36, 0.02, 0.31, 0.18);
+        fairingShape.quadraticCurveTo(0.10, 0.24, -0.16, 0.20);
+        fairingShape.quadraticCurveTo(-0.36, 0.11, -0.32, -0.18);
+        const sideFairingGeo = new THREE.ExtrudeGeometry(fairingShape, {
+          depth: 0.032,
+          bevelEnabled: true,
+          bevelThickness: 0.016,
+          bevelSize: 0.014,
+          bevelSegments: 2,
+          curveSegments: 8
+        });
+        sideFairingGeo.center();
         [-1, 1].forEach(side => {
-          const ventFrame = new THREE.Mesh(createRoundedBoxGeo(0.026, 0.14, 0.26, 0.008, 2), darkMat);
-          ventFrame.position.set(side * 0.238, 0.62, 0.27);
+          const sf = new THREE.Mesh(sideFairingGeo, paintMat);
+          sf.position.set(side * 0.215, 0.64, 0.34);
+          sf.rotation.y = side * (Math.PI / 2 - 0.09);
+          sf.rotation.x = 0.08;
+          sf.scale.set(1.0, 1.0, side < 0 ? -1.0 : 1.0);
+          sf.castShadow = true; sf.receiveShadow = true;
+          const ventFrame = new THREE.Mesh(createRoundedBoxGeo(0.024, 0.13, 0.24, 0.008, 2), darkMat);
+          ventFrame.position.set(side * 0.236, 0.62, 0.28);
           ventFrame.rotation.y = side * -0.09; ventFrame.rotation.x = 0.26;
-          const ventBlade = new THREE.Mesh(createRoundedBoxGeo(0.032, 0.022, 0.24, 0.006, 2), carbonMat);
-          ventBlade.position.set(side * 0.246, 0.64, 0.29);
+          const ventBlade = new THREE.Mesh(createRoundedBoxGeo(0.030, 0.020, 0.22, 0.006, 2), carbonMat);
+          ventBlade.position.set(side * 0.244, 0.64, 0.30);
           ventBlade.rotation.y = side * -0.09; ventBlade.rotation.x = 0.26;
-          bodyGroup.add(ventFrame, ventBlade);
+          bodyGroup.add(sf, ventFrame, ventBlade);
         });
 
         // B. Lofted Ergonomic Fuel Tank (Broad muscular front shoulders -> narrow knee-recessed waist!)
@@ -8199,6 +8211,9 @@
         gameBooted = true;
         bindUI();
         try {
+          if (typeof THREE === 'undefined') {
+            throw new Error('Three.js r128 failed to load from CDN (cdnjs.cloudflare.com). Check network/offline access.');
+          }
           initThree();
           loadTrackRecord();
           if (animFrameId) cancelAnimationFrame(animFrameId);
@@ -8206,6 +8221,12 @@
           animFrameId = requestAnimationFrame(animate);
         } catch (err) {
           console.error('Apex Velocity init error:', err);
+          if (dom.hudFps) { dom.hudFps.textContent = 'WEBGL ERR'; dom.hudFps.style.color = '#f87171'; }
+          if (dom.bannerText) {
+            dom.bannerText.textContent = '3D ENGINE ERROR: ' + (err && err.message ? err.message : String(err));
+            dom.bannerText.style.fontSize = '15px';
+            dom.bannerText.classList.add('show');
+          }
         }
       }
       if (document.readyState === 'loading') {
