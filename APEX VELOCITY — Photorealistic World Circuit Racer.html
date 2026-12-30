@@ -1788,31 +1788,31 @@
 
       const WEATHER_PRESETS = {
         night: {
-          skyTop: 0x070c22, skyHorizon: 0x231b52, fogColor: 0x121230, fogDensity: 0.00110,
+          skyTop: 0x070c22, skyHorizon: 0x231b52, fogColor: 0x1c1742, fogDensity: 0.00108,
           sunColor: 0x9ec5ff, sunIntensity: 0.58, sunPos: [-95, 115, -80],
           hemiSky: 0x4b74d9, hemiGround: 0x110e24, hemiInt: 0.34,
           wet: true, headlights: true, rain: false, gripMult: 0.96, cloudCover: 0.36
         },
         sunset: {
-          skyTop: 0x1c2356, skyHorizon: 0xd96230, fogColor: 0x96513d, fogDensity: 0.00088,
+          skyTop: 0x1c2356, skyHorizon: 0xd96230, fogColor: 0xb65d3a, fogDensity: 0.00084,
           sunColor: 0xffb764, sunIntensity: 1.45, sunPos: [175, 50, -135],
           hemiSky: 0xe69c73, hemiGround: 0x2a1c24, hemiInt: 0.40,
           wet: false, headlights: false, rain: false, gripMult: 1.0, cloudCover: 0.56
         },
         rain: {
-          skyTop: 0x122236, skyHorizon: 0x31526b, fogColor: 0x20394d, fogDensity: 0.00142,
+          skyTop: 0x122236, skyHorizon: 0x31526b, fogColor: 0x28475e, fogDensity: 0.00138,
           sunColor: 0x9ec9de, sunIntensity: 0.88, sunPos: [95, 100, -95],
           hemiSky: 0x6ba8c4, hemiGround: 0x14222e, hemiInt: 0.38,
           wet: true, headlights: true, rain: true, gripMult: 0.88, cloudCover: 0.96
         },
         cloudy: {
-          skyTop: 0x33465c, skyHorizon: 0x7b8ea3, fogColor: 0x6f8296, fogDensity: 0.00092,
+          skyTop: 0x33465c, skyHorizon: 0x7b8ea3, fogColor: 0x74879b, fogDensity: 0.00090,
           sunColor: 0xdbe7f2, sunIntensity: 0.96, sunPos: [120, 145, 70],
           hemiSky: 0x9ab0c7, hemiGround: 0x29323a, hemiInt: 0.46,
           wet: false, headlights: false, rain: false, gripMult: 0.98, cloudCover: 0.88
         },
         day: {
-          skyTop: 0x18529e, skyHorizon: 0x7eb8de, fogColor: 0x95bfd9, fogDensity: 0.00052,
+          skyTop: 0x18529e, skyHorizon: 0x7eb8de, fogColor: 0x86bcdf, fogDensity: 0.00050,
           sunColor: 0xfff2d6, sunIntensity: 1.38, sunPos: [135, 165, 95],
           hemiSky: 0x9ec9eb, hemiGround: 0x2e3b30, hemiInt: 0.42,
           wet: false, headlights: false, rain: false, gripMult: 1.0, cloudCover: 0.42
@@ -2473,31 +2473,59 @@
         return new THREE.CanvasTexture(c);
       }
 
+      let _sharedContactShadowMat = null;
+      let tailGroundGlowTex = null;
       function createContactShadowTexture() {
-        const w = 128, h = 256;
-        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const size = 128;
+        const c = document.createElement('canvas'); c.width = size; c.height = size;
         const ctx = c.getContext('2d');
-        ctx.clearRect(0, 0, w, h);
+        ctx.clearRect(0, 0, size, size);
         // Soft outer chassis penumbra
-        ctx.save();
-        ctx.scale(1, 2);
-        const gOuter = ctx.createRadialGradient(64, 64, 14, 64, 64, 58);
-        gOuter.addColorStop(0.0, 'rgba(0,0,0,0.78)');
-        gOuter.addColorStop(0.55, 'rgba(0,0,0,0.44)');
-        gOuter.addColorStop(0.82, 'rgba(0,0,0,0.14)');
+        const gOuter = ctx.createRadialGradient(64, 64, 14, 64, 64, 60);
+        gOuter.addColorStop(0.0, 'rgba(0,0,0,0.82)');
+        gOuter.addColorStop(0.55, 'rgba(0,0,0,0.48)');
+        gOuter.addColorStop(0.84, 'rgba(0,0,0,0.16)');
         gOuter.addColorStop(1.0, 'rgba(0,0,0,0)');
-        ctx.fillStyle = gOuter; ctx.fillRect(0, 0, 128, 128);
-        ctx.restore();
+        ctx.fillStyle = gOuter; ctx.fillRect(0, 0, size, size);
         // Darker under-chassis & tire-patch occlusion core
-        ctx.save();
-        ctx.scale(1, 2);
         const gCore = ctx.createRadialGradient(64, 64, 6, 64, 64, 38);
-        gCore.addColorStop(0.0, 'rgba(0,0,0,0.62)');
-        gCore.addColorStop(0.70, 'rgba(0,0,0,0.28)');
+        gCore.addColorStop(0.0, 'rgba(0,0,0,0.68)');
+        gCore.addColorStop(0.68, 'rgba(0,0,0,0.30)');
         gCore.addColorStop(1.0, 'rgba(0,0,0,0)');
-        ctx.fillStyle = gCore; ctx.fillRect(0, 0, 128, 128);
-        ctx.restore();
+        ctx.fillStyle = gCore; ctx.fillRect(0, 0, size, size);
         return new THREE.CanvasTexture(c);
+      }
+      function getContactShadowTexture() {
+        if (!contactShadowTex) contactShadowTex = createContactShadowTexture();
+        return contactShadowTex;
+      }
+      function getContactShadowMaterial() {
+        if (_sharedContactShadowMat) return _sharedContactShadowMat;
+        _sharedContactShadowMat = new THREE.MeshBasicMaterial({
+          map: getContactShadowTexture(),
+          transparent: true,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1,
+          opacity: 0.90
+        });
+        return _sharedContactShadowMat;
+      }
+      function getTailGroundGlowTexture() {
+        if (tailGroundGlowTex) return tailGroundGlowTex;
+        const size = 64;
+        const c = document.createElement('canvas'); c.width = size; c.height = size;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, size, size);
+        const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+        g.addColorStop(0.0, 'rgba(255,48,54,0.95)');
+        g.addColorStop(0.35, 'rgba(255,24,36,0.52)');
+        g.addColorStop(0.72, 'rgba(220,16,28,0.14)');
+        g.addColorStop(1.0, 'rgba(200,0,12,0.0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, size, size);
+        tailGroundGlowTex = new THREE.CanvasTexture(c);
+        return tailGroundGlowTex;
       }
 
       let lightGlowTex = null;
@@ -4691,13 +4719,12 @@
 
       function createSuperbikeMesh(bodyColor, accentColor, caliperColor, isPlayer, modelId, finishKey) {
         const root = new THREE.Group();
-        if (!contactShadowTex) contactShadowTex = createContactShadowTexture();
-
         const aoPlane = new THREE.Mesh(
           new THREE.PlaneGeometry(1.36, 3.05),
-          new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, depthWrite: false, opacity: 0.90 })
+          getContactShadowMaterial()
         );
         aoPlane.rotation.x = -Math.PI / 2; aoPlane.position.y = 0.035;
+        aoPlane.castShadow = false;
         root.add(aoPlane);
 
         const fin = PAINT_FINISHES[finishKey] || PAINT_FINISHES.glossy;
@@ -5200,7 +5227,22 @@
           bodyGroup.add(tailGlowLight);
         }
 
-        const visual = { root, bodyGroup, riderGroup, wheels, proceduralWheels: wheels, headMat, headOnColor, headOffColor, headGlowSprites, tailMat, flameGroup, headlightSpot, beamGroup, tailGlowLight, sirenRed: null, sirenBlue: null, glbGroup: null, isBike: true, legPivotL, legPivotR };
+        // Ground-hugged additive brake-light reflection quad (per-vehicle material sharing cached texture)
+        const tailGroundGlow = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.45, 1.95),
+          new THREE.MeshBasicMaterial({
+            map: getTailGroundGlowTexture(), color: 0xff1e2a,
+            transparent: true, opacity: WEATHER_PRESETS[state.weather].wet ? 0.24 : 0.12,
+            blending: THREE.AdditiveBlending, depthWrite: false,
+            polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+          })
+        );
+        tailGroundGlow.rotation.x = -Math.PI / 2;
+        tailGroundGlow.position.set(0, 0.04, -1.78);
+        tailGroundGlow.castShadow = false;
+        root.add(tailGroundGlow);
+
+        const visual = { root, bodyGroup, riderGroup, wheels, proceduralWheels: wheels, headMat, headOnColor, headOffColor, headGlowSprites, tailMat, flameGroup, headlightSpot, beamGroup, tailGlowLight, tailGroundGlow, sirenRed: null, sirenBlue: null, glbGroup: null, isBike: true, legPivotL, legPivotR };
         if (isPlayer && state.customGLBBuffer) {
           attachGLBToPlayerVisual(state.customGLBBuffer, visual);
         }
@@ -5215,13 +5257,12 @@
           return createSuperbikeMesh(bodyColor, accentColor, caliperColor, isPlayer, modelId, finishKey);
         }
         const root = new THREE.Group();
-        if (!contactShadowTex) contactShadowTex = createContactShadowTexture();
-
         const aoPlane = new THREE.Mesh(
           new THREE.PlaneGeometry(2.65, 5.25),
-          new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, depthWrite: false, opacity: 0.92 })
+          getContactShadowMaterial()
         );
         aoPlane.rotation.x = -Math.PI / 2; aoPlane.position.y = 0.035;
+        aoPlane.castShadow = false;
         root.add(aoPlane);
 
         const mId = isPolice ? 'police' : (modelId || 'mclaren_p1');
@@ -5680,7 +5721,22 @@
           bodyGroup.add(tailGlowLight);
         }
 
-        const visual = { root, bodyGroup, wheels, proceduralWheels: wheels, headMat, headOnColor, headOffColor, headGlowSprites, tailMat, flameGroup, headlightSpot, beamGroup, tailGlowLight, sirenRed, sirenBlue, glbGroup: null };
+        // Ground-hugged additive brake-light reflection quad (per-vehicle material sharing cached texture)
+        const tailGroundGlow = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.85, 2.75),
+          new THREE.MeshBasicMaterial({
+            map: getTailGroundGlowTexture(), color: 0xff1e2a,
+            transparent: true, opacity: WEATHER_PRESETS[state.weather].wet ? 0.28 : 0.14,
+            blending: THREE.AdditiveBlending, depthWrite: false,
+            polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+          })
+        );
+        tailGroundGlow.rotation.x = -Math.PI / 2;
+        tailGroundGlow.position.set(0, 0.04, -3.15);
+        tailGroundGlow.castShadow = false;
+        root.add(tailGroundGlow);
+
+        const visual = { root, bodyGroup, wheels, proceduralWheels: wheels, headMat, headOnColor, headOffColor, headGlowSprites, tailMat, flameGroup, headlightSpot, beamGroup, tailGlowLight, tailGroundGlow, sirenRed, sirenBlue, glbGroup: null };
         if (isPlayer && state.customGLBBuffer) {
           attachGLBToPlayerVisual(state.customGLBBuffer, visual);
         }
@@ -5947,8 +6003,8 @@
               vec3 shadowTint = vec3(0.97, 0.99, 1.02);
               vec3 highTint   = vec3(1.01, 1.00, 0.98);
               color *= mix(shadowTint, highTint, smoothstep(0.15, 0.90, lPre));
-              // ACES Filmic Tone Mapping at balanced 0.92 exposure
-              color = acesFilm(color * 0.92);
+              // ACES Filmic Tone Mapping at balanced 0.94 exposure
+              color = acesFilm(color * 0.94);
               // Natural automotive vibrance without clipping highlights
               float maxC = max(color.r, max(color.g, color.b));
               float minC = min(color.r, min(color.g, color.b));
@@ -5990,7 +6046,7 @@
         if (!state.highGraphics) {
           // Low Graphics Mode: Direct ACES + sRGB screen pass (60 FPS on weaker devices!)
           renderer.toneMapping = THREE.ACESFilmicToneMapping;
-          renderer.toneMappingExposure = 0.92;
+          renderer.toneMappingExposure = 0.96;
           renderer.outputEncoding = THREE.sRGBEncoding;
           renderer.setRenderTarget(null);
           renderer.render(scene, camera);
@@ -6141,8 +6197,15 @@
 
         if (asphaltMat) {
           asphaltMat.roughnessMap = w.wet ? asphaltPBR.wetRoughnessMap : asphaltPBR.dryRoughnessMap;
-          asphaltMat.metalness = w.wet ? 0.22 : 0.02;
-          asphaltMat.roughness = w.wet ? 0.72 : 0.94;
+          if (weatherKey === 'rain') {
+            asphaltMat.metalness = 0.34; asphaltMat.roughness = 0.56;
+          } else if (weatherKey === 'night') {
+            asphaltMat.metalness = 0.30; asphaltMat.roughness = 0.62;
+          } else if (weatherKey === 'sunset') {
+            asphaltMat.metalness = 0.14; asphaltMat.roughness = 0.78;
+          } else {
+            asphaltMat.metalness = 0.04; asphaltMat.roughness = 0.92;
+          }
         }
         if (compositeMat && compositeMat.uniforms.uBloomStrength) {
           compositeMat.uniforms.uBloomStrength.value = (weatherKey === 'day' || weatherKey === 'cloudy') ? 0.10 : (weatherKey === 'sunset' ? 0.15 : 0.22);
@@ -6156,7 +6219,7 @@
           oceanMesh.material.uniforms.uFogDensity.value = w.fogDensity;
         }
 
-        // True Equirectangular HDRI Environment Map baked via PMREM for photorealistic clearcoat & glass reflections
+        // High-Contrast Equirectangular HDRI Environment Map baked via PMREM (zero runtime FBO cost!)
         const hdriC = document.createElement('canvas'); hdriC.width = 512; hdriC.height = 256;
         const hCtx = hdriC.getContext('2d');
         const cTop = '#' + w.skyTop.toString(16).padStart(6, '0');
@@ -6164,22 +6227,29 @@
         const cGnd = '#' + w.hemiGround.toString(16).padStart(6, '0');
         const grad = hCtx.createLinearGradient(0, 0, 0, 256);
         grad.addColorStop(0.0, cTop);
-        grad.addColorStop(0.44, cHor);
-        grad.addColorStop(0.50, weatherKey === 'night' ? '#253147' : '#a9bcc9');
-        grad.addColorStop(0.55, cGnd);
-        grad.addColorStop(0.76, weatherKey === 'day' ? '#252b32' : '#121620');
-        grad.addColorStop(1.0, weatherKey === 'day' ? '#171c21' : '#080b12');
+        grad.addColorStop(0.36, cTop);
+        grad.addColorStop(0.46, cHor);
+        grad.addColorStop(0.50, weatherKey === 'night' ? '#3b4e70' : (weatherKey === 'sunset' ? '#ffd3a0' : '#dce8f2'));
+        grad.addColorStop(0.54, cGnd);
+        grad.addColorStop(0.72, weatherKey === 'day' ? '#1e242b' : '#0f131c');
+        grad.addColorStop(1.0, weatherKey === 'day' ? '#101418' : '#06080d');
         hCtx.fillStyle = grad; hCtx.fillRect(0, 0, 512, 256);
 
-        // Soft volumetric sky clouds & natural horizon bounce for believable metallic car clearcoat reflections
+        // Crisp sky cloud bands & overhead light strips so clearcoat, chrome & exhausts catch moving highlights
         for (let c = 0; c < 10; c++) {
           const cx = (c * 58 + 30) % 512;
-          const cy = 62 + (c % 3) * 18;
+          const cy = 58 + (c % 3) * 18;
           const cg = hCtx.createRadialGradient(cx, cy, 4, cx, cy, 46);
-          cg.addColorStop(0.0, weatherKey === 'night' ? 'rgba(99,140,255,0.16)' : 'rgba(245,248,252,0.24)');
+          cg.addColorStop(0.0, weatherKey === 'night' ? 'rgba(110,165,255,0.22)' : 'rgba(255,255,255,0.34)');
           cg.addColorStop(1.0, 'rgba(255,255,255,0)');
           hCtx.fillStyle = cg; hCtx.fillRect(cx - 50, cy - 28, 100, 56);
         }
+        // Overhead softbox highlight strips for dramatic cornering body-line reflections
+        const stripAlpha = weatherKey === 'night' ? 0.55 : (weatherKey === 'rain' ? 0.42 : 0.36);
+        hCtx.fillStyle = weatherKey === 'sunset' ? `rgba(255,214,158,${stripAlpha})` : `rgba(232,244,255,${stripAlpha})`;
+        hCtx.fillRect(36, 26, 130, 8);
+        hCtx.fillRect(220, 18, 110, 7);
+        hCtx.fillRect(370, 30, 110, 8);
 
         // Balanced sun / moon specular disc projected from exact world sunPos direction
         const sunLen = Math.hypot(w.sunPos[0], w.sunPos[1], w.sunPos[2]) || 1;
@@ -6190,22 +6260,35 @@
         const sunX = sunU * 512, sunY = Math.max(18, Math.min(120, sunV * 256));
         const sunHex = '#' + w.sunColor.toString(16).padStart(6, '0');
         const sunG = hCtx.createRadialGradient(sunX, sunY, 2, sunX, sunY, 54);
-        sunG.addColorStop(0.0, 'rgba(255,252,245,0.88)');
-        sunG.addColorStop(0.24, sunHex);
+        sunG.addColorStop(0.0, 'rgba(255,252,245,0.94)');
+        sunG.addColorStop(0.22, sunHex);
         sunG.addColorStop(1.0, 'rgba(255,255,255,0)');
         hCtx.fillStyle = sunG; hCtx.fillRect(sunX - 60, sunY - 60, 120, 120);
 
+        // High-contrast horizon reflection bands tailored per weather preset
         if (weatherKey === 'night') {
-          for (let s = 0; s < 6; s++) {
-            hCtx.fillStyle = s % 2 ? 'rgba(56,189,248,0.85)' : 'rgba(244,63,94,0.75)';
-            hCtx.fillRect(24 + s * 82, 120, 48, 5);
+          for (let s = 0; s < 8; s++) {
+            hCtx.fillStyle = s % 2 ? 'rgba(56,189,248,0.92)' : 'rgba(244,63,94,0.82)';
+            hCtx.fillRect(14 + s * 62, 118, 40, 6);
           }
+          hCtx.fillStyle = 'rgba(148,197,255,0.28)';
+          hCtx.fillRect(0, 125, 512, 3);
+        } else if (weatherKey === 'rain') {
+          for (let s = 0; s < 6; s++) {
+            hCtx.fillStyle = s % 2 ? 'rgba(186,230,253,0.62)' : 'rgba(248,250,252,0.44)';
+            hCtx.fillRect(20 + s * 84, 117, 52, 5);
+          }
+          hCtx.fillStyle = 'rgba(125,180,210,0.30)';
+          hCtx.fillRect(0, 125, 512, 4);
         } else if (weatherKey === 'sunset' || weatherKey === 'day') {
-          hCtx.fillStyle = weatherKey === 'sunset' ? 'rgba(255,205,135,0.55)' : 'rgba(255,255,255,0.48)';
-          hCtx.fillRect(0, 114, 512, 8);
-          hCtx.fillStyle = 'rgba(255,255,255,0.28)';
+          hCtx.fillStyle = weatherKey === 'sunset' ? 'rgba(255,205,135,0.72)' : 'rgba(255,255,255,0.58)';
+          hCtx.fillRect(0, 115, 512, 7);
+          hCtx.fillStyle = weatherKey === 'sunset' ? 'rgba(255,140,80,0.38)' : 'rgba(255,255,255,0.32)';
           hCtx.fillRect(40, 86, 160, 4);
           hCtx.fillRect(280, 92, 180, 4);
+        } else {
+          hCtx.fillStyle = 'rgba(226,236,248,0.45)';
+          hCtx.fillRect(0, 116, 512, 6);
         }
         const hdriTex = new THREE.CanvasTexture(hdriC);
         hdriTex.mapping = THREE.EquirectangularReflectionMapping;
@@ -6239,6 +6322,9 @@
           }
           if (vis.tailGlowLight) {
             vis.tailGlowLight.intensity = w.headlights ? 0.9 : 0.0;
+          }
+          if (vis.tailGroundGlow && vis.tailGroundGlow.material) {
+            vis.tailGroundGlow.material.opacity = w.wet ? (vis.isBike ? 0.24 : 0.28) : (vis.isBike ? 0.12 : 0.14);
           }
         }
       }
@@ -6481,9 +6567,9 @@
           oceanNormalTex, villaTex, carPaintFlakeNormal,
           tirePBR && tirePBR.map, tirePBR && tirePBR.normalMap, rotorTex,
           buildingTex, trimSheetTex, contactShadowTex, lightGlowTex,
-          headlightBeamTex, exhaustTitaniumTex
+          headlightBeamTex, exhaustTitaniumTex, tailGroundGlowTex
         ].filter(Boolean));
-        const sharedMats = new Set([asphaltMat, _sharedFlameOuterMat, _sharedFlameCoreMat, _sharedPortGlowMat, _sharedExhaustTitaniumMat].filter(Boolean));
+        const sharedMats = new Set([asphaltMat, _sharedFlameOuterMat, _sharedFlameCoreMat, _sharedPortGlowMat, _sharedExhaustTitaniumMat, _sharedContactShadowMat].filter(Boolean));
         root.traverse((obj) => {
           if (obj.geometry && typeof obj.geometry.dispose === 'function') obj.geometry.dispose();
           if (obj.material) {
@@ -7028,6 +7114,9 @@
 
         p.visual.tailMat.color.setRGB(isBraking ? 2.8 : 1.15, 0.10, 0.10);
         if (p.visual.tailGlowLight) p.visual.tailGlowLight.intensity = isBraking ? 2.2 : (w.headlights ? 0.75 : 0.0);
+        if (p.visual.tailGroundGlow && p.visual.tailGroundGlow.material) {
+          p.visual.tailGroundGlow.material.opacity = isBraking ? (w.wet ? 0.72 : 0.56) : (w.wet ? (isBike ? 0.24 : 0.28) : (isBike ? 0.12 : 0.14));
+        }
         p.visual.flameGroup.visible = boosting;
         if (boosting) {
           const fChildren = p.visual.flameGroup.children;
@@ -7181,7 +7270,12 @@
           ai.visual.bodyGroup.position.y = ai.suspY;
           ai.visual.bodyGroup.rotation.x = -Math.asin(Math.max(-0.45, Math.min(0.45, tan.y))) + ai.bodyPitchDyn;
           ai.visual.bodyGroup.rotation.z = ai.hitRoll + ai.bodyRoll;
-          ai.visual.tailMat.color.setRGB(ai.speed > targetSpeed + 4 ? 2.6 : 1.1, 0.10, 0.10);
+          const aiBraking = ai.speed > targetSpeed + 4;
+          ai.visual.tailMat.color.setRGB(aiBraking ? 2.6 : 1.1, 0.10, 0.10);
+          if (ai.visual.tailGroundGlow && ai.visual.tailGroundGlow.material) {
+            const isWet = !!(WEATHER_PRESETS[state.weather] && WEATHER_PRESETS[state.weather].wet);
+            ai.visual.tailGroundGlow.material.opacity = aiBraking ? (isWet ? 0.68 : 0.52) : (isWet ? 0.26 : 0.14);
+          }
           for (const wh of ai.visual.wheels) wh.spinGroup.rotation.x += (ai.speed * dt) / 0.37;
         }
       }
