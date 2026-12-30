@@ -961,6 +961,55 @@
       .minimap-wrap { width: 98px; height: 98px; }
     }
 
+    @media (max-width: 520px) {
+      .hud-top-right {
+        top: 6px;
+        left: 6px;
+        right: 6px;
+        align-items: flex-end;
+        gap: 8px;
+      }
+      .hud-toolbar {
+        width: 100%;
+        justify-content: space-between;
+        flex-wrap: nowrap;
+        gap: 3px;
+      }
+      .icon-btn {
+        height: 28px;
+        padding: 0 6px;
+        font-size: 8.5px;
+        border-radius: 8px;
+        white-space: nowrap;
+      }
+      .hud-top-left {
+        top: 44px;
+        left: 6px;
+        max-width: 122px;
+        gap: 4px;
+      }
+      .hud-top-left .hud-card { padding: 4px 7px; border-radius: 10px; }
+      .hud-top-left .hud-value { font-size: 14px; }
+      .hud-top-left .hud-label { font-size: 8px; }
+      .hud-timers { min-width: 106px; width: 100%; gap: 1px; }
+      .timer-row { font-size: 9.5px; gap: 6px; }
+      .timer-row span:first-child { font-size: 8px; }
+      .hud-status-stack { top: 144px; left: 6px; }
+      .hud-top-center {
+        top: 44px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      .tachometer-box { width: 116px; padding: 4px 6px; border-radius: 12px; }
+      .boost-label { font-size: 7.5px; width: 20px; }
+      .boost-track { height: 5px; }
+      .minimap-wrap { width: 74px; height: 74px; border-radius: 12px; }
+      .side-btn { width: 70px; height: 70px; border-radius: 20px; font-size: 20px; bottom: max(12px, env(safe-area-inset-bottom, 12px)); }
+      .center-actions { bottom: max(12px, env(safe-area-inset-bottom, 12px)); gap: 6px; }
+      .nitro-center-btn { width: 92px; height: 52px; font-size: 11px; }
+      .drift-center-btn { width: 82px; height: 52px; font-size: 11px; }
+    }
+
     /* === MINIMALISTIC MAIN MENU === */
     #menu-overlay {
       background: linear-gradient(180deg, rgba(4, 7, 14, 0.16) 0%, rgba(4, 7, 14, 0.42) 55%, rgba(4, 7, 14, 0.80) 100%);
@@ -2066,41 +2115,41 @@
             const f = hash2(x, y, 467);
             const i = (y * size + x) * 4;
             if (kind === 'coastal') {
-              // Rippled Mediterranean golden sand + scattered coastal pebbles
+              // Natural Mediterranean warm sand + subtle coastal pebbles
               const ripple = Math.sin(v * Math.PI * 24 + p * 6.0) * 0.5 + 0.5;
-              img.data[i] = Math.min(255, 192 + (p - 0.5) * 38 + (ripple - 0.5) * 18 + (f - 0.5) * 18);
-              img.data[i + 1] = Math.min(255, 166 + (p - 0.5) * 34 + (ripple - 0.5) * 15 + (f - 0.5) * 16);
-              img.data[i + 2] = Math.min(255, 118 + (p - 0.5) * 24 + (ripple - 0.5) * 12 + (f - 0.5) * 14);
+              img.data[i] = Math.min(255, 184 + (p - 0.5) * 36 + (ripple - 0.5) * 16 + (f - 0.5) * 18);
+              img.data[i + 1] = Math.min(255, 162 + (p - 0.5) * 32 + (ripple - 0.5) * 14 + (f - 0.5) * 16);
+              img.data[i + 2] = Math.min(255, 122 + (p - 0.5) * 24 + (ripple - 0.5) * 11 + (f - 0.5) * 14);
               hf[y * size + x] = ripple * 0.45 + med * 0.35 + f * 0.2;
             } else if (kind === 'jungle') {
-              // Vivid Emerald Rainforest Moss, Lush Tropical Ferns & Rich Warm Jungle Soil
-              const soil = p > 0.70 ? (p - 0.70) * 2.8 : 0.0;
-              const r = 24 + (p - 0.5) * 28 + (med - 0.5) * 18 + (f - 0.5) * 14 + soil * 88;
-              const g = 128 + (p - 0.5) * 58 + (med - 0.5) * 36 + (f - 0.5) * 24 - soil * 30;
-              const b = 42 + (p - 0.5) * 24 + (med - 0.5) * 16 + (f - 0.5) * 12 - soil * 14;
-              img.data[i] = Math.min(255, Math.max(12, r));
-              img.data[i + 1] = Math.min(255, Math.max(30, g));
-              img.data[i + 2] = Math.min(255, Math.max(14, b));
+              // Grounded Rainforest Olive-Moss, Natural Ferns & Warm Humus Soil
+              const soil = p > 0.66 ? (p - 0.66) * 2.6 : 0.0;
+              const r = 38 + (p - 0.5) * 28 + (med - 0.5) * 18 + (f - 0.5) * 14 + soil * 62;
+              const g = 98 + (p - 0.5) * 42 + (med - 0.5) * 28 + (f - 0.5) * 18 - soil * 24;
+              const b = 44 + (p - 0.5) * 20 + (med - 0.5) * 14 + (f - 0.5) * 12 - soil * 12;
+              img.data[i] = Math.min(255, Math.max(16, r));
+              img.data[i + 1] = Math.min(255, Math.max(28, g));
+              img.data[i + 2] = Math.min(255, Math.max(18, b));
               hf[y * size + x] = med * 0.55 + f * 0.35 + soil * 0.2;
             } else if (kind === 'alpine') {
-              // Vivid Lush Alpine Meadow Grass, Mossy Earth & Sunlit Stone Patches
-              const stone = p > 0.68 ? (p - 0.68) * 3.0 : 0.0;
-              const r = 52 + (p - 0.5) * 28 + (med - 0.5) * 18 + (f - 0.5) * 16 + stone * 58;
-              const g = 114 + (p - 0.5) * 48 + (med - 0.5) * 28 + (f - 0.5) * 22 + stone * 25;
-              const b = 44 + (p - 0.5) * 24 + (med - 0.5) * 14 + (f - 0.5) * 12 + stone * 45;
-              img.data[i] = Math.min(255, Math.max(15, r));
-              img.data[i + 1] = Math.min(255, Math.max(20, g));
-              img.data[i + 2] = Math.min(255, Math.max(15, b));
+              // Natural Alpine Sage Meadow Grass, Mossy Earth & Warm-Grey Stone
+              const stone = p > 0.64 ? (p - 0.64) * 2.8 : 0.0;
+              const r = 64 + (p - 0.5) * 28 + (med - 0.5) * 18 + (f - 0.5) * 16 + stone * 46;
+              const g = 96 + (p - 0.5) * 36 + (med - 0.5) * 22 + (f - 0.5) * 18 + stone * 22;
+              const b = 52 + (p - 0.5) * 20 + (med - 0.5) * 14 + (f - 0.5) * 12 + stone * 38;
+              img.data[i] = Math.min(255, Math.max(20, r));
+              img.data[i + 1] = Math.min(255, Math.max(26, g));
+              img.data[i + 2] = Math.min(255, Math.max(20, b));
               hf[y * size + x] = med * 0.5 + f * 0.35 + stone * 0.3;
             } else if (kind === 'desert') {
-              // Sun-baked Sahara Terracotta Sand Dunes & Wind Ripples
+              // Natural Ochre Terracotta Sand Dunes & Wind Ripples
               const ripple = Math.sin(x * 0.16 + p * 6.0) * 0.5 + 0.5;
-              const r = 196 + (p - 0.5) * 38 + (ripple - 0.5) * 22 + (f - 0.5) * 14;
-              const g = 128 + (p - 0.5) * 30 + (ripple - 0.5) * 18 + (f - 0.5) * 12;
-              const b = 74 + (p - 0.5) * 22 + (ripple - 0.5) * 12 + (f - 0.5) * 10;
+              const r = 186 + (p - 0.5) * 34 + (ripple - 0.5) * 20 + (f - 0.5) * 14;
+              const g = 132 + (p - 0.5) * 26 + (ripple - 0.5) * 16 + (f - 0.5) * 12;
+              const b = 86 + (p - 0.5) * 20 + (ripple - 0.5) * 12 + (f - 0.5) * 10;
               img.data[i] = Math.min(255, Math.max(40, r));
-              img.data[i + 1] = Math.min(255, Math.max(30, g));
-              img.data[i + 2] = Math.min(255, Math.max(20, b));
+              img.data[i + 1] = Math.min(255, Math.max(32, g));
+              img.data[i + 2] = Math.min(255, Math.max(24, b));
               hf[y * size + x] = ripple * 0.55 + med * 0.3 + f * 0.15;
             } else if (kind === 'arctic') {
               // Crisp Glacial Snow, Blue Ice Veins & Frosted Slate
@@ -2181,17 +2230,18 @@
             const macro = periodicFBM(u, v, 3, 3, 211);
             const strata = periodicFBM(u * 0.5, v * 2.5, 6, 3, 241);
             const fine = hash2(x, y, 277);
-            const base = 62 + (macro - 0.5) * 32 + (strata - 0.5) * 24 + (fine - 0.5) * 14;
+            const base = 60 + (macro - 0.5) * 34 + (strata - 0.5) * 28 + (fine - 0.5) * 16;
+            const warm = (strata - 0.5) * 12;
             const idx = (y * size + x) * 4;
-            img.data[idx] = Math.max(20, Math.min(145, base));
-            img.data[idx + 1] = Math.max(20, Math.min(142, base * 0.99));
-            img.data[idx + 2] = Math.max(22, Math.min(150, base * 1.04));
+            img.data[idx] = Math.max(20, Math.min(148, base + warm * 0.9));
+            img.data[idx + 1] = Math.max(20, Math.min(144, base * 0.98 + warm * 0.35));
+            img.data[idx + 2] = Math.max(22, Math.min(148, base * 1.01 - warm * 0.55));
             img.data[idx + 3] = 255;
-            hf[y * size + x] = strata * 0.55 + macro * 0.3 + fine * 0.15;
+            hf[y * size + x] = strata * 0.58 + macro * 0.28 + fine * 0.14;
           }
         }
         ctx.putImageData(img, 0, 0);
-        const normC = heightToNormalCanvas(hf, size, 4.0);
+        const normC = heightToNormalCanvas(hf, size, 4.4);
         const map = new THREE.CanvasTexture(c); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(3, 3); map.encoding = THREE.sRGBEncoding;
         const normalMap = new THREE.CanvasTexture(normC); normalMap.wrapS = normalMap.wrapT = THREE.RepeatWrapping; normalMap.repeat.set(3, 3);
         return { map, normalMap };
@@ -2326,25 +2376,38 @@
         const c = document.createElement('canvas'); c.width = size; c.height = size;
         const ctx = c.getContext('2d');
         const cx = size / 2, cy = size / 2;
-        const g = ctx.createRadialGradient(cx, cy, 12, cx, cy, 62);
-        g.addColorStop(0.0, '#1e2430');
-        g.addColorStop(0.38, '#2b3342');
-        g.addColorStop(0.42, '#9aa5b4');
-        g.addColorStop(0.75, '#cbd5e1');
-        g.addColorStop(0.95, '#8a96a6');
-        g.addColorStop(1.0, '#475569');
+        const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, 62);
+        g.addColorStop(0.0, '#12161f');
+        g.addColorStop(0.36, '#1f2633');
+        g.addColorStop(0.41, '#a9b5c4');
+        g.addColorStop(0.68, '#dde6f0');
+        g.addColorStop(0.88, '#9aa7b8');
+        g.addColorStop(1.0, '#3e4a5c');
         ctx.fillStyle = g; ctx.fillRect(0, 0, size, size);
-        // Subtle brushed brake pad wear rings
-        ctx.strokeStyle = 'rgba(30,41,59,0.22)'; ctx.lineWidth = 1;
-        for (let r = 28; r < 60; r += 4) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); }
-        // Cross-drilled ventilation holes
-        ctx.fillStyle = '#0f172a';
+        // Stronger brushed brake pad wear rings
+        for (let r = 27; r < 60; r += 3.5) {
+          ctx.strokeStyle = (r % 7 < 3.5) ? 'rgba(15,23,42,0.28)' : 'rgba(255,255,255,0.20)';
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+        }
+        // Angled motorsport cooling slots between drilled hole groups
+        ctx.strokeStyle = '#0c1119';
+        ctx.lineWidth = 2.0;
+        for (let i = 0; i < 6; i++) {
+          const sa = ((i + 0.5) / 6) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(sa) * 30, cy + Math.sin(sa) * 30);
+          ctx.lineTo(cx + Math.cos(sa + 0.24) * 56, cy + Math.sin(sa + 0.24) * 56);
+          ctx.stroke();
+        }
+        // Crisp cross-drilled ventilation holes
+        ctx.fillStyle = '#090d14';
         for (let i = 0; i < 12; i++) {
           const baseA = (i / 12) * Math.PI * 2;
           for (let k = 0; k < 3; k++) {
-            const rr = 32 + k * 9.5;
-            const a = baseA + k * 0.08;
-            ctx.beginPath(); ctx.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 2.0, 0, Math.PI * 2); ctx.fill();
+            const rr = 31 + k * 9.8;
+            const a = baseA + k * 0.085;
+            ctx.beginPath(); ctx.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 2.15, 0, Math.PI * 2); ctx.fill();
           }
         }
         const t = new THREE.CanvasTexture(c);
@@ -2468,6 +2531,43 @@
         headlightBeamTex.wrapS = THREE.ClampToEdgeWrapping;
         headlightBeamTex.wrapT = THREE.ClampToEdgeWrapping;
         return headlightBeamTex;
+      }
+
+      let exhaustTitaniumTex = null;
+      let _sharedExhaustTitaniumMat = null;
+      function getExhaustTitaniumTexture() {
+        if (exhaustTitaniumTex) return exhaustTitaniumTex;
+        const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+        const ctx = c.getContext('2d');
+        // Heat-blued titanium gradient: raw stainless -> warm straw/gold -> burnt violet-blue tip
+        const g = ctx.createLinearGradient(0, 0, 0, 64);
+        g.addColorStop(0.00, '#c8d1dc');
+        g.addColorStop(0.28, '#d4dde6');
+        g.addColorStop(0.50, '#d8b26e');
+        g.addColorStop(0.68, '#b57b5c');
+        g.addColorStop(0.84, '#5a63b8');
+        g.addColorStop(1.00, '#2e4c9e');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+        // Subtle axial weld bead & brushed grain band
+        ctx.fillStyle = 'rgba(255,255,255,0.16)';
+        ctx.fillRect(0, 22, 64, 2);
+        ctx.fillStyle = 'rgba(15,23,42,0.18)';
+        ctx.fillRect(0, 24, 64, 2);
+        exhaustTitaniumTex = new THREE.CanvasTexture(c);
+        exhaustTitaniumTex.wrapS = THREE.RepeatWrapping;
+        exhaustTitaniumTex.wrapT = THREE.ClampToEdgeWrapping;
+        exhaustTitaniumTex.encoding = THREE.sRGBEncoding;
+        return exhaustTitaniumTex;
+      }
+      function getExhaustTitaniumMaterial() {
+        if (_sharedExhaustTitaniumMat) return _sharedExhaustTitaniumMat;
+        _sharedExhaustTitaniumMat = new THREE.MeshStandardMaterial({
+          map: getExhaustTitaniumTexture(),
+          metalness: 0.94,
+          roughness: 0.14,
+          envMapIntensity: 1.85
+        });
+        return _sharedExhaustTitaniumMat;
       }
 
       function createRainStreakTexture() {
@@ -2624,19 +2724,19 @@
         ctx.fillStyle = kind === 'palm' ? '#2c7d3b' : '#1b4926';
         ctx.fillRect(0, 0, 128, 128);
         if (kind === 'palm') {
-          // Pinnate palm leaflet veins & serrated rib pattern
-          ctx.fillStyle = '#4ea854'; ctx.fillRect(60, 0, 8, 128);
+          // Natural desaturated pinnate palm leaflet veins & serrated rib pattern
+          ctx.fillStyle = '#477d48'; ctx.fillRect(60, 0, 8, 128);
           for (let y = 2; y < 126; y += 6) {
-            ctx.strokeStyle = (y % 12 === 0) ? '#3f9947' : '#1f5e2c';
+            ctx.strokeStyle = (y % 12 === 0) ? '#3c6e3f' : '#234a28';
             ctx.lineWidth = 2.5;
             ctx.beginPath(); ctx.moveTo(64, y); ctx.lineTo(6, y + 10); ctx.stroke();
             ctx.beginPath(); ctx.moveTo(64, y); ctx.lineTo(122, y + 10); ctx.stroke();
           }
         } else {
-          // Dense conifer needle tufts with dark interior depth
+          // Grounded conifer needle tufts with natural dark interior depth
           for (let i = 0; i < 420; i++) {
             const x = Math.random() * 128, y = Math.random() * 128;
-            ctx.strokeStyle = ['#14381d', '#21582e', '#2d6e3a', '#3f8a4c'][i % 4];
+            ctx.strokeStyle = ['#1a311e', '#26472c', '#335938', '#426b45'][i % 4];
             ctx.lineWidth = 1.6;
             ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (Math.random() - 0.5) * 14, y + 4 + Math.random() * 10); ctx.stroke();
           }
@@ -4630,11 +4730,11 @@
           clearcoat: 1.0, clearcoatRoughness: 0.02, envMapIntensity: 1.90, transparent: true, opacity: 0.82, side: THREE.DoubleSide
         });
         const bikeRotorMat = new THREE.MeshStandardMaterial({
-          color: 0xcbd5e1, map: rotorTex || null, metalness: 0.90, roughness: 0.24, envMapIntensity: 1.65
+          color: 0xdbe5f0, map: rotorTex || null, metalness: 0.92, roughness: 0.18, envMapIntensity: 1.80
         });
         const forkColor = modelId === 'ducati_v4r' ? 0xd97706 : (modelId === 'ktm_rc8c' ? 0xf97316 : (modelId === 'hayabusa' ? 0xeab308 : 0x334155));
         const forkMat = new THREE.MeshStandardMaterial({ color: forkColor, metalness: 0.92, roughness: 0.14, envMapIntensity: 1.8 });
-        const caliperMat = new THREE.MeshStandardMaterial({ color: caliperColor, metalness: 0.68, roughness: 0.22 });
+        const caliperMat = new THREE.MeshStandardMaterial({ color: caliperColor, metalness: 0.48, roughness: 0.28, envMapIntensity: 1.35 });
 
         function addTube(parent, pA, pB, rA, rB, mat, segs) {
           const a = new THREE.Vector3(pA[0], pA[1], pA[2]);
@@ -4900,6 +5000,7 @@
         bodyGroup.add(bGlow);
         headGlowSprites.push(bGlow);
         const exhaustTips = [];
+        const exhaustTiMat = getExhaustTitaniumMaterial();
 
         if (modelId === 'ninja_h2r') {
           const wingU = createRoundedBoxGeo(0.26, 0.024, 0.22, 0.008, 3);
@@ -4911,7 +5012,7 @@
             hl.position.set(side * 0.11, 0.86, 1.24); hl.rotation.y = side * 0.24;
             bodyGroup.add(wu, wl, hl);
           });
-          addTube(bodyGroup, [0.22, 0.40, -0.34], [0.27, 0.72, -1.16], 0.044, 0.080, titaniumMat, 14);
+          addTube(bodyGroup, [0.22, 0.40, -0.34], [0.27, 0.72, -1.16], 0.044, 0.080, exhaustTiMat, 14);
           const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.076, 0.07, 14), darkMat);
           tip.rotation.x = Math.PI / 2 - 0.35; tip.position.set(0.27, 0.73, -1.18);
           bodyGroup.add(tip);
@@ -4920,7 +5021,7 @@
           [-1, 1].forEach(side => {
             const drl = new THREE.Mesh(createRoundedBoxGeo(0.04, 0.15, 0.08, 0.012, 3), headMat);
             drl.position.set(side * 0.16, 0.84, 1.22);
-            addTube(bodyGroup, [side * 0.24, 0.42, -0.32], [side * 0.29, 0.56, -1.18], 0.050, 0.088, chromeMat, 16);
+            addTube(bodyGroup, [side * 0.24, 0.42, -0.32], [side * 0.29, 0.56, -1.18], 0.050, 0.088, exhaustTiMat, 16);
             bodyGroup.add(drl);
             exhaustTips.push([side * 0.29, 0.57, -1.22]);
           });
@@ -4935,7 +5036,7 @@
           });
           const predHl = new THREE.Mesh(createRoundedBoxGeo(0.11, 0.18, 0.09, 0.024, 3), headMat);
           predHl.position.set(0, 0.86, 1.24);
-          addTube(bodyGroup, [0.20, 0.38, -0.34], [0.25, 0.54, -0.90], 0.046, 0.072, titaniumMat, 14);
+          addTube(bodyGroup, [0.20, 0.38, -0.34], [0.25, 0.54, -0.90], 0.046, 0.072, exhaustTiMat, 14);
           bodyGroup.add(predHl);
           exhaustTips.push([0.25, 0.54, -0.92]);
         } else {
@@ -4944,7 +5045,7 @@
             const dw = new THREE.Mesh(ducWing, carbonMat); dw.position.set(side * 0.30, 0.84, 0.84); dw.rotation.z = side * 0.18; dw.rotation.x = 0.14;
             const hl = new THREE.Mesh(createRoundedBoxGeo(0.14, 0.042, 0.09, 0.012, 3), headMat);
             hl.position.set(side * 0.12, 0.86, 1.24);
-            addTube(bodyGroup, [side * 0.14, 0.35, -0.38], [side * 0.16, 0.42, -0.90], 0.042, 0.056, titaniumMat, 12);
+            addTube(bodyGroup, [side * 0.14, 0.35, -0.38], [side * 0.16, 0.42, -0.90], 0.042, 0.056, exhaustTiMat, 12);
             bodyGroup.add(dw, hl);
             exhaustTips.push([side * 0.16, 0.42, -0.92]);
           });
@@ -5467,10 +5568,11 @@
         const fCoreGeo  = new THREE.ConeGeometry(0.058, 0.72, 10, 1, true); fCoreGeo.rotateX(-Math.PI / 2);
         const portGeo   = new THREE.CircleGeometry(0.062, 12);
 
+        const exhaustTiMat = getExhaustTitaniumMaterial();
         exhaustXs.forEach(ex => {
           const ey = isP1 ? 0.48 : 0.34;
           const exRad = isP1 ? 0.095 : (isAudi ? 0.076 : 0.056);
-          const exPipe = new THREE.Mesh(new THREE.CylinderGeometry(exRad, exRad, 0.18, 14), chromeMat);
+          const exPipe = new THREE.Mesh(new THREE.CylinderGeometry(exRad, exRad, 0.18, 14), exhaustTiMat);
           exPipe.rotation.x = Math.PI / 2;
           exPipe.position.set(ex, ey, -2.31);
           bodyGroup.add(exPipe);
@@ -5497,8 +5599,8 @@
         });
         const rimColor = (isP1 || isVeneno || isMercedes) ? 0x1c212b : (isBMW ? 0xd4a359 : (isAudi ? 0xdbeafe : (mId === 'koenigsegg' ? 0x2b3545 : 0xe2e8f0)));
         const rimMat = new THREE.MeshStandardMaterial({ color: rimColor, metalness: (isP1 ? 0.72 : 0.94), roughness: (isP1 ? 0.26 : 0.14), envMapIntensity: 1.65 });
-        const caliperMat = new THREE.MeshStandardMaterial({ color: caliperColor, metalness: 0.64, roughness: 0.24 });
-        const rotorMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, map: rotorTex || null, metalness: 0.90, roughness: 0.24, envMapIntensity: 1.65 });
+        const caliperMat = new THREE.MeshStandardMaterial({ color: caliperColor, metalness: 0.48, roughness: 0.28, envMapIntensity: 1.35 });
+        const rotorMat = new THREE.MeshStandardMaterial({ color: 0xdbe5f0, map: rotorTex || null, metalness: 0.92, roughness: 0.18, envMapIntensity: 1.80 });
         const wheels = [];
         const spokeCount = (isMercedes || isAudi) ? 10 : (isP1 ? 9 : (isChiron ? 8 : ((mId === 'mclaren' || isVeneno) ? 7 : (isBMW ? 6 : 5))));
 
@@ -6378,9 +6480,10 @@
           curbPBR && curbPBR.map, curbPBR && curbPBR.normalMap,
           oceanNormalTex, villaTex, carPaintFlakeNormal,
           tirePBR && tirePBR.map, tirePBR && tirePBR.normalMap, rotorTex,
-          buildingTex, trimSheetTex, contactShadowTex, lightGlowTex
+          buildingTex, trimSheetTex, contactShadowTex, lightGlowTex,
+          headlightBeamTex, exhaustTitaniumTex
         ].filter(Boolean));
-        const sharedMats = new Set([asphaltMat, _sharedFlameOuterMat, _sharedFlameCoreMat, _sharedPortGlowMat].filter(Boolean));
+        const sharedMats = new Set([asphaltMat, _sharedFlameOuterMat, _sharedFlameCoreMat, _sharedPortGlowMat, _sharedExhaustTitaniumMat].filter(Boolean));
         root.traverse((obj) => {
           if (obj.geometry && typeof obj.geometry.dispose === 'function') obj.geometry.dispose();
           if (obj.material) {
