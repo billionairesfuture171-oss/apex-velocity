@@ -58,22 +58,47 @@
       height: 100%;
     }
 
-    /* Nitro Speed Lines Overlay */
+    /* High-Speed & Nitro Peripheral Speed Lines Overlay (center stays 100% sharp) */
     #speed-lines {
       position: absolute;
       inset: 0;
       pointer-events: none;
       z-index: 6;
       opacity: 0;
-      background: repeating-conic-gradient(
-        from 0deg at 50% 50%,
-        rgba(56, 189, 248, 0.0) 0deg 8deg,
-        rgba(125, 211, 252, 0.13) 8deg 9.1deg,
-        rgba(56, 189, 248, 0.0) 9.1deg 18deg
-      );
-      mask-image: radial-gradient(circle at 50% 50%, transparent 40%, black 88%);
-      -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 40%, black 88%);
-      transition: opacity 0.14s ease;
+      transform: scale(1);
+      will-change: opacity, transform;
+      background:
+        repeating-conic-gradient(
+          from 0deg at 50% 48%,
+          rgba(255, 255, 255, 0.0) 0deg 6.6deg,
+          rgba(241, 245, 249, 0.22) 6.6deg 7.1deg,
+          rgba(255, 255, 255, 0.0) 7.1deg 15deg
+        ),
+        repeating-conic-gradient(
+          from 4deg at 50% 48%,
+          rgba(56, 189, 248, 0.0) 0deg 9.0deg,
+          rgba(125, 211, 252, 0.20) 9.0deg 10.1deg,
+          rgba(56, 189, 248, 0.0) 10.1deg 20deg
+        );
+      -webkit-mask-image: radial-gradient(ellipse 46% 52% at 50% 48%, transparent 58%, rgba(0, 0, 0, 0.45) 82%, black 100%);
+      mask-image: radial-gradient(ellipse 46% 52% at 50% 48%, transparent 58%, rgba(0, 0, 0, 0.45) 82%, black 100%);
+      transition: opacity 0.14s ease, transform 0.18s ease-out;
+    }
+    #speed-lines.nitro {
+      transform: scale(1.03);
+      background:
+        repeating-conic-gradient(
+          from 0deg at 50% 48%,
+          rgba(255, 255, 255, 0.0) 0deg 5.8deg,
+          rgba(248, 250, 252, 0.34) 5.8deg 6.45deg,
+          rgba(255, 255, 255, 0.0) 6.45deg 13.5deg
+        ),
+        repeating-conic-gradient(
+          from 3deg at 50% 48%,
+          rgba(56, 189, 248, 0.0) 0deg 7.8deg,
+          rgba(56, 189, 248, 0.32) 7.8deg 9.2deg,
+          rgba(56, 189, 248, 0.0) 9.2deg 18deg
+        );
     }
 
     /* Cinematic Starting & Ending Letterbox Bars + Lower-Third Title */
@@ -3301,21 +3326,36 @@
           ? new THREE.MeshStandardMaterial({ map: rockPBR.map, normalMap: rockPBR.normalMap, normalScale: new THREE.Vector2(1.8, 1.8), roughness: 0.88, side: THREE.DoubleSide })
           : new THREE.MeshStandardMaterial({ map: trimSheetTex, color: 0x334155, roughness: 0.5, metalness: 0.55, side: THREE.DoubleSide });
 
-        // 1. Solid Continuous Vaulted 3D Tunnel Shell + Interior Rib Arches & Overhead Lights (blocks sky & rain!)
+        // 1. Solid Continuous Vaulted 3D Tunnel Shell + Interior Rib Arches, Portal Arches, Recessed Lights & Wall Reflectors
         const startI = Math.floor(trackSamples.length * 0.28);
         const endI = Math.floor(trackSamples.length * 0.37);
         const tunnelShellGeo = createTunnelShellGeometry(startI, endI, BARRIER_DIST + 0.55, 0.78);
         const tunnelShell = new THREE.Mesh(tunnelShellGeo, tunnelWallMat);
         worldGroup.add(tunnelShell);
         const archRibGeo = quantizeGeometry(new THREE.TorusGeometry(BARRIER_DIST + (locKey === 'alpine' ? 1.85 : 1.05), locKey === 'alpine' ? 1.35 : 0.68, 8, 18, Math.PI), 0.02);
-        const lightBarGeo = new THREE.BoxGeometry(3.8, 0.22, 0.9);
+        const lightHousingGeo = new THREE.BoxGeometry(4.4, 0.30, 1.25);
+        const lightBarGeo = new THREE.BoxGeometry(3.8, 0.20, 0.86);
+        const housingMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.86, metalness: 0.35 });
         const tunnelLightMat = new THREE.MeshBasicMaterial({
           color: locKey === 'tokyo' ? new THREE.Color(0.45, 1.35, 1.75) : new THREE.Color(1.65, 1.18, 0.58)
         });
         const ribCount = Math.floor((endI - startI) / 2) + 1;
+        const maxLights = Math.ceil(ribCount / 3) + 1;
         const instRibs = new THREE.InstancedMesh(archRibGeo, tunnelWallMat, ribCount);
-        const instLights = new THREE.InstancedMesh(lightBarGeo, tunnelLightMat, Math.ceil(ribCount / 3) + 1);
-        let rIdx = 0, lIdx = 0;
+        const instLightHousings = new THREE.InstancedMesh(lightHousingGeo, housingMat, maxLights);
+        const instLights = new THREE.InstancedMesh(lightBarGeo, tunnelLightMat, maxLights);
+        const reflGeo = new THREE.BoxGeometry(0.14, 0.34, 1.45);
+        const reflMat = new THREE.MeshBasicMaterial({
+          color: locKey === 'tokyo' ? new THREE.Color(0.32, 1.05, 1.28) : new THREE.Color(1.22, 0.84, 0.34)
+        });
+        const maxRefl = (Math.floor((endI - startI) / 3) + 1) * 2;
+        const instReflectors = new THREE.InstancedMesh(reflGeo, reflMat, maxRefl);
+        instLightHousings.castShadow = false;
+        instLights.castShadow = false;
+        instReflectors.castShadow = false;
+
+        let rIdx = 0, lIdx = 0, rfIdx = 0;
+        const ceilingY = (BARRIER_DIST + 0.4) * 0.74 - 0.5;
         for (let i = startI; i <= endI; i += 2) {
           const s = trackSamples[i % trackSamples.length];
           const yaw = Math.atan2(s.tan.x, s.tan.z);
@@ -3325,14 +3365,61 @@
           _dummy.updateMatrix();
           instRibs.setMatrixAt(rIdx++, _dummy.matrix);
           if ((i - startI) % 6 === 0) {
-            _dummy.position.set(s.pos.x, s.pos.y + (BARRIER_DIST + 0.4) * 0.74 - 0.5, s.pos.z);
+            _dummy.position.set(s.pos.x, s.pos.y + ceilingY + 0.12, s.pos.z);
             _dummy.scale.set(1, 1, 1);
             _dummy.updateMatrix();
-            instLights.setMatrixAt(lIdx++, _dummy.matrix);
+            instLightHousings.setMatrixAt(lIdx, _dummy.matrix);
+            _dummy.position.set(s.pos.x, s.pos.y + ceilingY - 0.02, s.pos.z);
+            _dummy.updateMatrix();
+            instLights.setMatrixAt(lIdx, _dummy.matrix);
+            lIdx++;
           }
         }
-        instRibs.count = rIdx; instLights.count = lIdx;
-        worldGroup.add(instRibs, instLights);
+        // Batched side-wall reflector strips seated clear of the barriers & drivable road
+        for (let i = startI + 1; i < endI; i += 3) {
+          const s = trackSamples[i % trackSamples.length];
+          const yaw = Math.atan2(s.tan.x, s.tan.z);
+          _dummy.rotation.set(0, yaw, 0);
+          _dummy.scale.set(1, 1, 1);
+          const wallOff = BARRIER_DIST + 0.18;
+          _v1.copy(s.pos).addScaledVector(s.right, -wallOff);
+          _dummy.position.set(_v1.x, _v1.y + 1.35, _v1.z);
+          _dummy.updateMatrix();
+          instReflectors.setMatrixAt(rfIdx++, _dummy.matrix);
+          _v1.copy(s.pos).addScaledVector(s.right, wallOff);
+          _dummy.position.set(_v1.x, _v1.y + 1.35, _v1.z);
+          _dummy.updateMatrix();
+          instReflectors.setMatrixAt(rfIdx++, _dummy.matrix);
+        }
+        instRibs.count = rIdx;
+        instLightHousings.count = lIdx;
+        instLights.count = lIdx;
+        instReflectors.count = rfIdx;
+
+        // Structural portal arches at tunnel entry & exit (clears full road width + chase/cockpit cameras)
+        const portalArchGeo = new THREE.TorusGeometry(BARRIER_DIST + 1.15, 0.92, 8, 20, Math.PI);
+        const portalTrimGeo = new THREE.BoxGeometry(11.6, 0.48, 2.25);
+        const portalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.72, metalness: 0.45 });
+        const instPortals = new THREE.InstancedMesh(portalArchGeo, portalMat, 2);
+        const instPortalTrim = new THREE.InstancedMesh(portalTrimGeo, glowMatL, 2);
+        instPortals.castShadow = false;
+        instPortalTrim.castShadow = false;
+        const portalIndices = [startI, endI];
+        const portalCrestY = (BARRIER_DIST + 0.55) * 0.78 - 0.12;
+        for (let p = 0; p < 2; p++) {
+          const s = trackSamples[portalIndices[p] % trackSamples.length];
+          const yaw = Math.atan2(s.tan.x, s.tan.z);
+          _dummy.position.copy(s.pos);
+          _dummy.rotation.set(0, yaw, 0);
+          _dummy.scale.set(1, 0.78, 1.9);
+          _dummy.updateMatrix();
+          instPortals.setMatrixAt(p, _dummy.matrix);
+          _dummy.position.set(s.pos.x, s.pos.y + portalCrestY, s.pos.z);
+          _dummy.scale.set(1, 1, 1);
+          _dummy.updateMatrix();
+          instPortalTrim.setMatrixAt(p, _dummy.matrix);
+        }
+        worldGroup.add(instRibs, instLightHousings, instLights, instReflectors, instPortals, instPortalTrim);
 
         // 2. Batched 4 Overhead 3D Highway Sign Gantries -> 3 draw calls total!
         const gantryUs = [0.16, 0.48, 0.68, 0.84];
@@ -6897,7 +6984,20 @@
           spawnSandSpray(_v3, p.vel.x, p.vel.z);
         }
 
-        dom.speedLines.style.opacity = boosting ? '0.45' : (fwdSpeed > spec.maxSpeed * 0.92 ? '0.22' : '0');
+        // Smooth peripheral speed-line ramp (0 below 160 km/h, ramps to 0.24 at top speed, intensifies to ~0.52 during Nitro)
+        if (dom.speedLines) {
+          const speedRatio = Math.max(0, Math.min(1, (kmh - 160) / Math.max(20, spec.maxSpeed * 3.6 - 160)));
+          const targetSL = boosting ? (0.44 + speedRatio * 0.12) : (speedRatio * speedRatio * 0.24);
+          const quantSL = Math.round(targetSL * 50) / 50;
+          if (hudCache.speedLinesOp !== quantSL) {
+            hudCache.speedLinesOp = quantSL;
+            dom.speedLines.style.opacity = quantSL === 0 ? '0' : quantSL.toFixed(2);
+          }
+          if (hudCache.speedLinesNitro !== boosting) {
+            hudCache.speedLinesNitro = boosting;
+            dom.speedLines.classList.toggle('nitro', boosting);
+          }
+        }
 
         sunLight.position.copy(p.pos).add(sunLight._baseOffset);
         sunLight.target.position.copy(p.pos);
@@ -7462,6 +7562,7 @@
         dom.hud.classList.add('visible');
         dom.policePanel.classList.toggle('active', state.policeEnabled);
         dom.driftPill.classList.remove('active');
+        resetSpeedLines();
 
         if (threeReady && scene) {
           spawnGrid();
@@ -7491,6 +7592,15 @@
         }
       }
 
+      function resetSpeedLines() {
+        if (dom.speedLines) {
+          dom.speedLines.style.opacity = '0';
+          dom.speedLines.classList.remove('nitro');
+        }
+        hudCache.speedLinesOp = 0;
+        hudCache.speedLinesNitro = false;
+      }
+
       function finishRace(busted) {
         if (state.mode === 'finished') return;
         clearAllHolds();
@@ -7498,7 +7608,7 @@
         state.finishCinemaTimer = 0;
         state.finishSlowMoTimer = 1.35;
         audio.beep(busted ? 220 : 880, 0.4);
-        dom.speedLines.style.opacity = '0';
+        resetSpeedLines();
 
         const standings = getSortedStandings();
         const playerRank = standings.indexOf(playerCar) + 1;
@@ -7540,6 +7650,7 @@
         playerCar.suspRoll = 0; playerCar.suspRollVel = 0; playerCar.prevFwdSpeed = 0; playerCar.prevGear = 'N';
         if (playerCar.visual && playerCar.visual.bodyGroup) playerCar.visual.bodyGroup.position.y = 0;
         playerCar.nitroActive = false; playerCar.wrongWay = false; playerCar.lastU = s.u;
+        resetSpeedLines();
         if (dom.driftPill) dom.driftPill.classList.remove('active');
         showBanner('CAR RESET', 1.0);
       }
@@ -7557,7 +7668,7 @@
         setCinemaBars(false);
         dom.pauseOverlay.classList.add('hidden'); dom.finishOverlay.classList.add('hidden');
         dom.hud.classList.remove('visible'); dom.menuOverlay.classList.remove('hidden');
-        dom.speedLines.style.opacity = '0';
+        resetSpeedLines();
         if (threeReady && scene) { spawnGrid(); applyWeather(state.weather); }
       }
 
