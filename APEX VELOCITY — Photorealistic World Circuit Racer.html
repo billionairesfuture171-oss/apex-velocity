@@ -1893,33 +1893,61 @@
 
         for (let y = 0; y < size; y++) {
           const v = y / size;
+          const driftWave = Math.sin(v * Math.PI * 2.0) * 0.010 + Math.sin(v * Math.PI * 6.0) * 0.004;
           for (let x = 0; x < size; x++) {
             const u = x / size;
             const macro = periodicFBM(u, v, 3, 3, 11);
             const med = periodicFBM(u, v, 16, 2, 37);
             const grain = hash2(x, y, 91);
-            const microSparkle = hash2(x * 3, y * 3, 137) > 0.94 ? 1.0 : 0.0;
+            // Sharper secondary aggregate grit for close-range road crispness (baked once at load)
+            const fineGrit = (hash2((x * 2) & 511, (y * 2) & 511, 211) - 0.5) * 0.65 + (hash2(x + 17, y + 53, 313) - 0.5) * 0.35;
+            const microSparkle = hash2(x * 3, y * 3, 137) > 0.93 ? 1.0 : 0.0;
             const ridgeRaw = Math.abs(periodicFBM(u, v, 7, 3, 73) - 0.5) * 2.0;
-            const crack = ridgeRaw < 0.042 ? Math.pow(1.0 - ridgeRaw / 0.042, 1.4) : 0.0;
-            // Twin darkened tire-rubber racing tracks + subtle center paving seam
-            const rubber = (Math.exp(-Math.pow((u - 0.28) / 0.08, 2)) + Math.exp(-Math.pow((u - 0.72) / 0.08, 2))) * 0.58;
-            const seam = Math.exp(-Math.pow((u - 0.50) / 0.008, 2)) * 0.28;
+            const crack = ridgeRaw < 0.044 ? Math.pow(1.0 - ridgeRaw / 0.044, 1.35) : 0.0;
+            // Braided twin-groove tire-rubber racing line + subtle track-edge marbles/streaks
+            const gL = Math.exp(-Math.pow((u - (0.28 + driftWave)) / 0.095, 2));
+            const gR = Math.exp(-Math.pow((u - (0.72 - driftWave)) / 0.095, 2));
+            const gLCore = Math.exp(-Math.pow((u - (0.275 + driftWave)) / 0.042, 2)) * 0.36;
+            const gRCore = Math.exp(-Math.pow((u - (0.725 - driftWave)) / 0.042, 2)) * 0.36;
+            const rubber = Math.min(1.0, (gL + gR) * 0.52 + gLCore + gRCore);
+            const edgeMarbleMask = (u < 0.14 || u > 0.86) ? (hash2(x, y, 419) > 0.84 ? 1.0 : 0.0) : 0.0;
+            const streak = periodicFBM(u * 2.0, v * 0.5, 10, 2, 257);
+            const seam = Math.exp(-Math.pow((u - 0.50) / 0.009, 2)) * 0.32;
 
-            const lum = Math.max(12, Math.min(92, 36 + (macro - 0.5) * 22 + (med - 0.5) * 16 + (grain - 0.5) * 18 + microSparkle * 11 - rubber * 14 - crack * 24 - seam * 12));
+            const lum = Math.max(11, Math.min(96,
+              36
+              + (macro - 0.5) * 21
+              + (med - 0.5) * 18
+              + (grain - 0.5) * 22
+              + fineGrit * 15
+              + microSparkle * 13
+              - rubber * 15
+              - edgeMarbleMask * 7
+              - (streak - 0.5) * 5 * rubber
+              - crack * 26
+              - seam * 13
+            ));
             const idx = (y * size + x) * 4;
-            aImg.data[idx] = lum; aImg.data[idx + 1] = lum + 1.5; aImg.data[idx + 2] = lum + 5.0; aImg.data[idx + 3] = 255;
+            aImg.data[idx] = lum; aImg.data[idx + 1] = lum + 1.5; aImg.data[idx + 2] = lum + 4.8; aImg.data[idx + 3] = 255;
 
-            hf[y * size + x] = 0.5 + (med - 0.5) * 0.38 + (grain - 0.5) * 0.30 + microSparkle * 0.14 - crack * 0.85 - seam * 0.35;
+            hf[y * size + x] = 0.5
+              + (med - 0.5) * 0.40
+              + (grain - 0.5) * 0.36
+              + fineGrit * 0.24
+              + microSparkle * 0.16
+              + edgeMarbleMask * 0.12
+              - crack * 0.90
+              - seam * 0.38;
 
-            const dryR = Math.max(0.58, Math.min(0.95, 0.84 + (macro - 0.5) * 0.09 + (grain - 0.5) * 0.07 - rubber * 0.14 - microSparkle * 0.16 + crack * 0.1));
+            const dryR = Math.max(0.54, Math.min(0.96, 0.85 + (macro - 0.5) * 0.09 + (grain - 0.5) * 0.07 + fineGrit * 0.04 - rubber * 0.18 - microSparkle * 0.16 + crack * 0.11));
             const dB = Math.round(dryR * 255);
             drImg.data[idx] = drImg.data[idx + 1] = drImg.data[idx + 2] = dB; drImg.data[idx + 3] = 255;
 
             const puddleN = periodicFBM(u, v, 4, 3, 151);
-            let wetR = 0.20 + (grain - 0.5) * 0.055;
-            if (puddleN > 0.54) {
-              const t = Math.min(1, (puddleN - 0.54) / 0.13);
-              wetR = 0.20 * (1 - t) + 0.012 * t;
+            let wetR = 0.21 + (grain - 0.5) * 0.055 - rubber * 0.045;
+            if (puddleN > 0.53) {
+              const t = Math.min(1, (puddleN - 0.53) / 0.13);
+              wetR = wetR * (1 - t) + 0.012 * t;
             }
             const wB = Math.round(Math.max(0.01, Math.min(0.32, wetR)) * 255);
             wrImg.data[idx] = wrImg.data[idx + 1] = wrImg.data[idx + 2] = wB; wrImg.data[idx + 3] = 255;
@@ -1927,22 +1955,47 @@
         }
         aCtx.putImageData(aImg, 0, 0); drCtx.putImageData(drImg, 0, 0); wrCtx.putImageData(wrImg, 0, 0);
 
-        // Crisp motorsport shoulder stripes, rumble edge accent & weathered center lane dashes
+        // Faint tar-seam bleed along center paving joint
+        aCtx.fillStyle = 'rgba(14, 16, 21, 0.34)';
+        aCtx.fillRect(size * 0.5 - 3, 0, 6, size);
+
+        // Crisp motorsport shoulder stripes & center lane dashes
         aCtx.fillStyle = 'rgba(241, 245, 249, 0.90)';
         aCtx.fillRect(26, 0, 14, size); aCtx.fillRect(size - 40, 0, 14, size);
-        aCtx.fillStyle = 'rgba(248, 250, 252, 0.62)';
-        aCtx.fillRect(size * 0.5 - 6, 32, 12, 176); aCtx.fillRect(size * 0.5 - 6, 288, 12, 176);
-        // Subtle weathered tire scuffing over painted markings
-        aCtx.fillStyle = 'rgba(28, 32, 40, 0.18)';
-        for (let s = 0; s < 14; s++) aCtx.fillRect(24, s * 38, 18, 8);
-        for (let s = 0; s < 14; s++) aCtx.fillRect(size - 42, s * 38 + 14, 18, 8);
+        aCtx.fillStyle = 'rgba(248, 250, 252, 0.64)';
+        aCtx.fillRect(size * 0.5 - 6, 30, 12, 178); aCtx.fillRect(size * 0.5 - 6, 286, 12, 178);
 
-        const normC = heightToNormalCanvas(hf, size, 4.0);
+        // Deterministic edge chipping & weathered tire scuffing over painted markings
+        for (let s = 0; s < 32; s++) {
+          const h1 = hash2(s, 7, 503);
+          const h2 = hash2(s, 19, 607);
+          const yPos = Math.floor(h1 * size);
+          const chipH = 3 + Math.floor(h2 * 10);
+          aCtx.fillStyle = 'rgba(26, 30, 38, 0.30)';
+          aCtx.fillRect(24, yPos, 5 + Math.floor(h2 * 7), chipH);
+          aCtx.fillRect(size - 40 + (9 - Math.floor(h1 * 5)), (yPos + 17) % size, 6, chipH);
+        }
+        aCtx.fillStyle = 'rgba(22, 26, 34, 0.24)';
+        for (let s = 0; s < 16; s++) {
+          const yL = (s * 33 + Math.floor(hash2(s, 3, 709) * 14)) % size;
+          const yR = (s * 33 + 11 + Math.floor(hash2(s, 5, 733) * 14)) % size;
+          aCtx.fillRect(24, yL, 18, 6 + Math.floor(hash2(s, 9, 751) * 5));
+          aCtx.fillRect(size - 42, yR, 18, 6 + Math.floor(hash2(s, 11, 769) * 5));
+        }
+        // Scuff center lane dashes where tires cross apex transitions
+        aCtx.fillStyle = 'rgba(24, 28, 36, 0.28)';
+        for (let s = 0; s < 18; s++) {
+          const dy = 34 + Math.floor(hash2(s, 23, 811) * 168);
+          aCtx.fillRect(size * 0.5 - 7, dy, 14, 4 + Math.floor(hash2(s, 29, 829) * 7));
+          aCtx.fillRect(size * 0.5 - 7, (dy + 256) % size, 14, 4 + Math.floor(hash2(s, 31, 853) * 7));
+        }
+
+        const normC = heightToNormalCanvas(hf, size, 4.8);
         const mk = (c) => {
           const t = new THREE.CanvasTexture(c);
           t.wrapS = t.wrapT = THREE.RepeatWrapping;
           t.repeat.set(1, 68);
-          t.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+          t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4);
           return t;
         };
         const aMap = mk(aC); aMap.encoding = THREE.sRGBEncoding;
@@ -2370,6 +2423,24 @@
         ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
         lightGlowTex = new THREE.CanvasTexture(c);
         return lightGlowTex;
+      }
+
+      let headlightBeamTex = null;
+      function getHeadlightBeamTexture() {
+        if (headlightBeamTex) return headlightBeamTex;
+        const c = document.createElement('canvas'); c.width = 64; c.height = 128;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 128);
+        g.addColorStop(0.0,  'rgba(224,242,254,0.0)');
+        g.addColorStop(0.06, 'rgba(240,249,255,0.92)');
+        g.addColorStop(0.28, 'rgba(210,236,255,0.52)');
+        g.addColorStop(0.62, 'rgba(186,230,253,0.16)');
+        g.addColorStop(1.0,  'rgba(186,230,253,0.0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 128);
+        headlightBeamTex = new THREE.CanvasTexture(c);
+        headlightBeamTex.wrapS = THREE.ClampToEdgeWrapping;
+        headlightBeamTex.wrapT = THREE.ClampToEdgeWrapping;
+        return headlightBeamTex;
       }
 
       function createRainStreakTexture() {
@@ -4641,13 +4712,24 @@
         ramIntake.position.set(0, 0.91, 1.24);
         bodyGroup.add(noseMesh, ramIntake);
 
-        // Sculpted Left/Right Side Fairing Cowls (framing engine cleanly behind front wheel!)
+        // Sculpted Left/Right Aerodynamic Side Fairing Cowls (compound-curved loft, framing engine cleanly behind front wheel!)
+        const sideFairingLoft = createLoftedSymmetricGeo([
+          { z: 0.02, pts: [[0.145, 0.44], [0.205, 0.47], [0.225, 0.62], [0.200, 0.78], [0.155, 0.83]] },
+          { z: 0.24, pts: [[0.155, 0.43], [0.235, 0.47], [0.258, 0.65], [0.228, 0.83], [0.168, 0.88]] },
+          { z: 0.46, pts: [[0.150, 0.44], [0.228, 0.50], [0.248, 0.68], [0.220, 0.86], [0.162, 0.90]] },
+          { z: 0.66, pts: [[0.130, 0.50], [0.192, 0.58], [0.214, 0.72], [0.194, 0.86], [0.142, 0.91]] }
+        ], { zSubdiv: 3, ringSubdiv: 2, creaseDeg: 44 });
+        const sideFairingMesh = new THREE.Mesh(sideFairingLoft, paintMat);
+        sideFairingMesh.castShadow = true; sideFairingMesh.receiveShadow = true;
+        bodyGroup.add(sideFairingMesh);
         [-1, 1].forEach(side => {
-          const sf = new THREE.Mesh(createRoundedBoxGeo(0.055, 0.44, 0.62, 0.024, 4), paintMat);
-          sf.position.set(side * 0.215, 0.64, 0.34);
-          sf.rotation.y = side * -0.08; sf.rotation.x = 0.10;
-          sf.castShadow = true; sf.receiveShadow = true;
-          bodyGroup.add(sf);
+          const ventFrame = new THREE.Mesh(createRoundedBoxGeo(0.026, 0.14, 0.26, 0.008, 2), darkMat);
+          ventFrame.position.set(side * 0.238, 0.62, 0.27);
+          ventFrame.rotation.y = side * -0.09; ventFrame.rotation.x = 0.26;
+          const ventBlade = new THREE.Mesh(createRoundedBoxGeo(0.032, 0.022, 0.24, 0.006, 2), carbonMat);
+          ventBlade.position.set(side * 0.246, 0.64, 0.29);
+          ventBlade.rotation.y = side * -0.09; ventBlade.rotation.x = 0.26;
+          bodyGroup.add(ventFrame, ventBlade);
         });
 
         // B. Lofted Ergonomic Fuel Tank (Broad muscular front shoulders -> narrow knee-recessed waist!)
@@ -4767,9 +4849,28 @@
           });
         }
 
-        const tailLight = new THREE.Mesh(createRoundedBoxGeo(0.22, 0.046, 0.06, 0.015, 3), tailMat);
-        tailLight.position.set(0, isBusa ? 0.94 : 1.08, -1.24);
-        bodyGroup.add(tailLight);
+        // Twin-LED recessed taillight housings (reuses shared darkMat & tailMat — zero extra dynamic lights!)
+        const tailBaseY = isBusa ? 0.94 : 1.08;
+        const tailHousing = new THREE.Mesh(createRoundedBoxGeo(0.24, 0.054, 0.072, 0.014, 2), darkMat);
+        tailHousing.position.set(0, tailBaseY, -1.235);
+        bodyGroup.add(tailHousing);
+        [-1, 1].forEach(side => {
+          const ledPod = new THREE.Mesh(createRoundedBoxGeo(0.086, 0.036, 0.044, 0.010, 2), carbonMat);
+          ledPod.position.set(side * 0.068, tailBaseY, -1.258);
+          ledPod.rotation.y = side * -0.18;
+          const ledBlade = new THREE.Mesh(createRoundedBoxGeo(0.072, 0.018, 0.022, 0.006, 2), tailMat);
+          ledBlade.position.set(side * 0.068, tailBaseY, -1.278);
+          ledBlade.rotation.y = side * -0.18;
+          ledBlade.rotation.z = side * 0.14;
+          bodyGroup.add(ledPod, ledBlade);
+        });
+        const tailGlowSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: getLightGlowTexture(), color: 0xff2233, transparent: true, opacity: 0.44,
+          blending: THREE.AdditiveBlending, depthWrite: false
+        }));
+        tailGlowSprite.position.set(0, tailBaseY, -1.30);
+        tailGlowSprite.scale.set(0.62, 0.28, 1);
+        bodyGroup.add(tailGlowSprite);
 
         // 5. CLEANLY SEPARATED, ARTICULATED MOTOGP RIDER
         const suitMainColor = modelId === 'ducati_v4r' ? 0x18181b : (modelId === 'ktm_rc8c' ? 0x111827 : 0x12161f);
@@ -4878,13 +4979,16 @@
           headlightSpot.visible = WEATHER_PRESETS[state.weather].headlights;
 
           beamGroup = new THREE.Group();
-          const coneGeo = new THREE.ConeGeometry(1.5, 12.5, 14, 1, true);
-          coneGeo.rotateX(Math.PI / 2);
+          const coneGeo = new THREE.ConeGeometry(1.65, 13.0, 12, 1, true);
+          coneGeo.rotateX(-Math.PI / 2);
           const coneMat = new THREE.MeshBasicMaterial({
-            color: 0xe0f2fe, transparent: true, opacity: 0.038, depthWrite: false,
+            color: 0xe0f2fe, map: getHeadlightBeamTexture(),
+            transparent: true, opacity: 0.16, depthWrite: false,
             blending: THREE.AdditiveBlending, side: THREE.DoubleSide
           });
-          const c = new THREE.Mesh(coneGeo, coneMat); c.position.set(0, 0.74, 7.6);
+          const c = new THREE.Mesh(coneGeo, coneMat);
+          c.position.set(0, 0.72, 7.8);
+          c.rotation.x = 0.04;
           beamGroup.add(c);
           beamGroup.visible = WEATHER_PRESETS[state.weather].headlights;
           bodyGroup.add(beamGroup);
