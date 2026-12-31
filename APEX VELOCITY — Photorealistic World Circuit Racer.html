@@ -1432,7 +1432,7 @@
 
             <button class="car-option" data-car="ninja_h2r">
               <div class="car-header">
-                <span class="car-name">NINJA H2R</span>
+                <span class="car-name">KAWASAKI NINJA H2R</span>
                 <span class="bike-badge">BIKE</span>
               </div>
               <div class="car-spec">Kawasaki Supercharged &bull; Chrome</div>
@@ -1445,7 +1445,7 @@
 
             <button class="car-option" data-car="hayabusa">
               <div class="car-header">
-                <span class="car-name">HAYABUSA</span>
+                <span class="car-name">SUZUKI HAYABUSA</span>
                 <span class="bike-badge">BIKE</span>
               </div>
               <div class="car-spec">Suzuki GSX1300R &bull; Glossy</div>
@@ -1458,10 +1458,10 @@
 
             <button class="car-option" data-car="ktm_rc8c">
               <div class="car-header">
-                <span class="car-name">KTM RC 8C</span>
+                <span class="car-name">YAMAHA R1</span>
                 <span class="bike-badge">BIKE</span>
               </div>
-              <div class="car-spec">KTM Track Race &bull; Satin</div>
+              <div class="car-spec">Yamaha YZF-R1 &bull; Satin</div>
               <div class="stat-bars">
                 <div class="stat-row"><span>SPD</span><div class="stat-track"><div class="stat-fill" style="width:95%"></div></div></div>
                 <div class="stat-row"><span>ACC</span><div class="stat-track"><div class="stat-fill" style="width:96%"></div></div></div>
@@ -1471,10 +1471,10 @@
 
             <button class="car-option" data-car="ducati_v4r">
               <div class="car-header">
-                <span class="car-name">PANIGALE V4 R</span>
+                <span class="car-name">STREETFIGHTER V4 S</span>
                 <span class="bike-badge">BIKE</span>
               </div>
-              <div class="car-spec">Ducati MotoGP &bull; Glossy</div>
+              <div class="car-spec">Ducati V4 S &bull; Glossy</div>
               <div class="stat-bars">
                 <div class="stat-row"><span>SPD</span><div class="stat-track"><div class="stat-fill" style="width:98%"></div></div></div>
                 <div class="stat-row"><span>ACC</span><div class="stat-track"><div class="stat-fill" style="width:99%"></div></div></div>
@@ -1771,11 +1771,11 @@
           maxSpeed: 67, accel: 33, grip: 1.24, driftSlip: 0.36, steerSpeed: 2.95
         },
         ktm_rc8c: {
-          id: 'ktm_rc8c', name: 'KTM RC 8C', color: 0xf97316, accent: 0x111827, caliper: 0xf97316, finish: 'satin', isBike: true,
+          id: 'ktm_rc8c', name: 'YAMAHA R1', color: 0xf97316, accent: 0x111827, caliper: 0xf97316, finish: 'satin', isBike: true,
           maxSpeed: 65, accel: 32, grip: 1.34, driftSlip: 0.35, steerSpeed: 3.22
         },
         ducati_v4r: {
-          id: 'ducati_v4r', name: 'DUCATI PANIGALE V4 R', color: 0xdc2626, accent: 0x14171f, caliper: 0xf59e0b, finish: 'glossy', isBike: true,
+          id: 'ducati_v4r', name: 'DUCATI STREETFIGHTER V4 S', color: 0xdc2626, accent: 0x14171f, caliper: 0xf59e0b, finish: 'glossy', isBike: true,
           maxSpeed: 66, accel: 33, grip: 1.32, driftSlip: 0.35, steerSpeed: 3.16
         }
       };
@@ -5283,6 +5283,8 @@
         const visual = { root, bodyGroup, riderGroup, wheels, proceduralWheels: wheels, headMat, headOnColor, headOffColor, headGlowSprites, tailMat, flameGroup, headlightSpot, beamGroup, tailGlowLight, tailGroundGlow, sirenRed: null, sirenBlue: null, glbGroup: null, isBike: true, legPivotL, legPivotR };
         if (isPlayer && state.customGLBBuffer) {
           attachGLBToPlayerVisual(state.customGLBBuffer, visual);
+        } else if (typeof BUILT_IN_BIKE_GLB_CONFIG !== 'undefined' && BUILT_IN_BIKE_GLB_CONFIG[modelId]) {
+          attachBuiltInBikeGLBToVisual(modelId, visual, bodyColor, finishKey);
         }
         return visual;
       }
@@ -7253,6 +7255,278 @@
         });
       }
 
+      // Reusable Built-in Superbike GLB Loader (ninja_h2r, hayabusa, ktm_rc8c [Yamaha R1], ducati_v4r — Galaxy A17 optimized)
+      const BUILT_IN_BIKE_GLB_CONFIG = {
+        ninja_h2r: {
+          url: './models/ninja_h2r.glb',
+          length: 2.34,
+          rotateY: Math.PI / 2,
+          paintMatch: [],
+          tailMatch: [],
+          tireMatch: [],
+          wheelNames: [],
+          proxySize: [0.68, 0.96, 2.08],
+          proxyY: 0.54,
+          flamePos: [0, 0.02, -0.10],
+          tintPaint: false
+        },
+        hayabusa: {
+          url: './models/hayabusa.glb',
+          length: 2.32,
+          rotateY: 0,
+          paintMatch: ['material.001'],
+          tailMatch: [],
+          tireMatch: ['wheel_b', 'wheel_f', 'tire', 'material.003'],
+          wheelNames: ['Wheel_B', 'Wheel_F'],
+          proxySize: [0.72, 0.98, 2.10],
+          proxyY: 0.54,
+          flamePos: [0, 0.02, -0.10],
+          tintPaint: false
+        },
+        ktm_rc8c: {
+          url: './models/ktm_rc8c.glb',
+          length: 2.28,
+          rotateY: Math.PI,
+          paintMatch: [],
+          tailMatch: [],
+          tireMatch: ['front_tire', 'rear_tire', 'rims'],
+          wheelNames: [],
+          proxySize: [0.70, 1.00, 2.06],
+          proxyY: 0.55,
+          flamePos: [0, 0.02, -0.08],
+          tintPaint: false
+        },
+        ducati_v4r: {
+          url: './models/ducati_v4r.glb',
+          length: 2.30,
+          rotateY: -Math.PI / 2,
+          paintMatch: ['carpaint_red'],
+          tailMatch: [],
+          tireMatch: ['tire', 'hub'],
+          wheelNames: ['SM_Tire_F_0000.001_4', 'SM_Tire_R_0000.001_14'],
+          proxySize: [0.72, 0.96, 2.06],
+          proxyY: 0.54,
+          flamePos: [0, 0.02, -0.08],
+          tintPaint: true
+        }
+      };
+      const _bikeGLBPromises = {};
+      const _bikeGLBSharedTex = new Set();
+      const _bikeGLBSharedGeo = new Set();
+      const _bikeGLBSharedMats = new Set();
+
+      function loadBuiltInBikeGLB(id) {
+        if (_bikeGLBPromises[id]) return _bikeGLBPromises[id];
+        const cfg = BUILT_IN_BIKE_GLB_CONFIG[id];
+        if (!cfg) return Promise.resolve(null);
+        _bikeGLBPromises[id] = new Promise((resolve) => {
+          if (typeof THREE.GLTFLoader === 'undefined') { resolve(null); return; }
+          try {
+            const loader = new THREE.GLTFLoader();
+            loader.load(cfg.url, (gltf) => {
+              const proto = gltf && gltf.scene;
+              if (!proto) { resolve(null); return; }
+              if (cfg.rotateY) proto.rotation.y = cfg.rotateY;
+              proto.updateMatrixWorld(true);
+              const rawBox = new THREE.Box3();
+              const _tmpV = new THREE.Vector3();
+              proto.traverse((ch) => {
+                if (ch.isMesh && ch.geometry && ch.geometry.attributes && ch.geometry.attributes.position) {
+                  const pos = ch.geometry.attributes.position;
+                  for (let i = 0; i < pos.count; i++) {
+                    _tmpV.fromBufferAttribute(pos, i).applyMatrix4(ch.matrixWorld);
+                    rawBox.expandByPoint(_tmpV);
+                  }
+                }
+              });
+              const rawSize = rawBox.getSize(new THREE.Vector3());
+              const rawLen = Math.max(rawSize.x, rawSize.z) || 1;
+              const scale = (cfg.length || 2.30) / rawLen;
+              proto.scale.setScalar(scale);
+              if (rawSize.x > rawSize.z * 1.15) proto.rotation.y += Math.PI / 2;
+              proto.updateMatrixWorld(true);
+
+              const scaledBox = new THREE.Box3();
+              let tireMinY = Infinity;
+              proto.traverse((ch) => {
+                if (ch.isMesh && ch.geometry && ch.geometry.attributes && ch.geometry.attributes.position) {
+                  const pos = ch.geometry.attributes.position;
+                  const nm = (ch.name || '').toLowerCase();
+                  const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
+                  const isTire = _matchAny(nm, cfg.tireMatch) || mats.some((m) => m && _matchAny(m.name, cfg.tireMatch));
+                  for (let i = 0; i < pos.count; i++) {
+                    _tmpV.fromBufferAttribute(pos, i).applyMatrix4(ch.matrixWorld);
+                    scaledBox.expandByPoint(_tmpV);
+                    if (isTire && _tmpV.y < tireMinY) tireMinY = _tmpV.y;
+                  }
+                }
+              });
+              const scaledCenter = scaledBox.getCenter(new THREE.Vector3());
+              const groundY = Number.isFinite(tireMinY) ? tireMinY : scaledBox.min.y;
+              proto.position.x -= scaledCenter.x;
+              proto.position.z -= scaledCenter.z;
+              proto.position.y -= groundY;
+              proto.updateMatrixWorld(true);
+
+              proto.traverse((child) => {
+                if (child.isMesh) {
+                  child.castShadow = false;
+                  child.receiveShadow = false;
+                  if (child.geometry) _bikeGLBSharedGeo.add(child.geometry);
+                  if (child.material) {
+                    const mats = Array.isArray(child.material) ? child.material : [child.material];
+                    for (const m of mats) {
+                      if (!m) continue;
+                      const isPaint = _matchAny(m.name, cfg.paintMatch);
+                      const isTail = _matchAny(m.name, cfg.tailMatch);
+                      if (!isPaint && !isTail) _bikeGLBSharedMats.add(m);
+                      for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap']) {
+                        if (m[k]) _bikeGLBSharedTex.add(m[k]);
+                      }
+                    }
+                  }
+                }
+              });
+              resolve(proto);
+            }, undefined, (err) => {
+              console.warn(`Built-in bike ${id} GLB unavailable — using procedural bike:`, err);
+              resolve(null);
+            });
+          } catch (e) {
+            resolve(null);
+          }
+        });
+        return _bikeGLBPromises[id];
+      }
+
+      function attachBuiltInBikeGLBToVisual(id, visual, bodyColor, finishKey) {
+        const cfg = BUILT_IN_BIKE_GLB_CONFIG[id];
+        if (!cfg || !visual || state.customGLBBuffer) return;
+        loadBuiltInBikeGLB(id).then((proto) => {
+          if (!proto || !visual || state.customGLBBuffer) return;
+          if (!visual.root || !visual.root.parent) return;
+
+          const model = proto.clone(true);
+          const fin = PAINT_FINISHES[finishKey] || PAINT_FINISHES.glossy;
+          const tailMats = [];
+          const wheelMap = new Map();
+          const clonedPaintMap = new Map();
+          const clonedTailMap = new Map();
+
+          model.traverse((child) => {
+            if (child.isMesh) {
+              child.castShadow = false;
+              child.receiveShadow = false;
+              if (child.material) {
+                const isArr = Array.isArray(child.material);
+                const mats = isArr ? child.material : [child.material];
+                const outMats = mats.map((m) => {
+                  if (!m) return m;
+                  if (_matchAny(m.name, cfg.paintMatch)) {
+                    if (!clonedPaintMap.has(m)) {
+                      const cm = m.clone();
+                      if (cfg.tintPaint) cm.color.setHex(bodyColor);
+                      cm.metalness = fin.metalness;
+                      cm.roughness = fin.roughness;
+                      cm.envMapIntensity = Math.max(1.30, fin.envMapIntensity || 1.50);
+                      clonedPaintMap.set(m, cm);
+                    }
+                    return clonedPaintMap.get(m);
+                  }
+                  if (_matchAny(m.name, cfg.tailMatch)) {
+                    if (!clonedTailMap.has(m)) {
+                      const tm = m.clone();
+                      if (tm.emissive) {
+                        tm.emissive.setRGB(0.95, 0.06, 0.06);
+                        tm.emissiveIntensity = 1.15;
+                      }
+                      clonedTailMap.set(m, tm);
+                      tailMats.push(tm);
+                    }
+                    return clonedTailMap.get(m);
+                  }
+                  return m;
+                });
+                child.material = isArr ? outMats : outMats[0];
+              }
+            }
+            if (cfg.wheelNames && cfg.wheelNames.includes(child.name)) {
+              wheelMap.set(child.name, child);
+            }
+          });
+
+          model.updateMatrixWorld(true);
+          const detectedWheels = [];
+          wheelMap.forEach((wheelNode, name) => {
+            if (!wheelNode.parent) return;
+            const wBox = new THREE.Box3();
+            const _tmpV = new THREE.Vector3();
+            wheelNode.traverse((ch) => {
+              if (ch.isMesh && ch.geometry && ch.geometry.attributes && ch.geometry.attributes.position) {
+                const pos = ch.geometry.attributes.position;
+                for (let i = 0; i < pos.count; i++) {
+                  _tmpV.fromBufferAttribute(pos, i).applyMatrix4(ch.matrixWorld);
+                  wBox.expandByPoint(_tmpV);
+                }
+              }
+            });
+            if (wBox.isEmpty()) return;
+            const wWorldCenter = wBox.getCenter(new THREE.Vector3());
+            const wLocalCenter = wheelNode.parent.worldToLocal(wWorldCenter.clone());
+            const isFront = (wWorldCenter.z > 0);
+            const pivot = new THREE.Group();
+            pivot.name = name + '_PIVOT';
+            pivot.position.copy(wLocalCenter);
+            const spinGroup = new THREE.Group();
+            spinGroup.name = name + '_SPIN';
+            wheelNode.parent.add(pivot);
+            pivot.add(spinGroup);
+            const nodeOffset = wheelNode.position.clone().sub(wLocalCenter);
+            wheelNode.position.copy(nodeOffset);
+            spinGroup.add(wheelNode);
+            detectedWheels.push({
+              pivot, spinGroup, isFront,
+              radius: 0.31, baseY: pivot.position.y,
+              side: 0, suspOffset: 0
+            });
+          });
+
+          const ps = cfg.proxySize || [0.70, 0.96, 2.06];
+          const shadowProxyGeo = new THREE.BoxGeometry(ps[0], ps[1], ps[2]);
+          const shadowProxyMat = new THREE.MeshBasicMaterial({
+            color: 0x000000, transparent: false, colorWrite: false, depthWrite: false
+          });
+          const shadowProxy = new THREE.Mesh(shadowProxyGeo, shadowProxyMat);
+          shadowProxy.position.set(0, cfg.proxyY || 0.54, 0.0);
+          shadowProxy.castShadow = true;
+          shadowProxy.receiveShadow = false;
+          const glbWrapper = new THREE.Group();
+          glbWrapper.add(model, shadowProxy);
+
+          // Hide ONLY procedural bike chassis/wheels/fairings — keep procedural Rider + MotoGP Knee Slide visible!
+          visual.bodyGroup.children.forEach((ch) => {
+            if (ch !== visual.riderGroup && ch !== visual.flameGroup && ch !== visual.beamGroup && ch !== visual.tailGlowLight) {
+              ch.visible = false;
+            }
+          });
+          if (visual.proceduralWheels) visual.proceduralWheels.forEach((w) => { w.pivot.visible = false; });
+
+          if (visual.glbGroup) {
+            disposeObject3D(visual.glbGroup);
+            visual.bodyGroup.remove(visual.glbGroup);
+          }
+          visual.glbGroup = glbWrapper;
+          visual.glbTailMats = tailMats;
+          visual.activeWing = null;
+          if (visual.flameGroup && cfg.flamePos) {
+            visual.flameGroup.position.set(cfg.flamePos[0], cfg.flamePos[1], cfg.flamePos[2]);
+          }
+          glbWrapper.position.set(0, 0, 0);
+          visual.bodyGroup.add(glbWrapper);
+          if (detectedWheels.length > 0) visual.wheels = detectedWheels;
+        });
+      }
+
       // =========================================================================
       // POST-PROCESSING: FXAA ANTI-ALIASING + SSAO + BLOOM + MOTION BLUR + ACES
       // =========================================================================
@@ -8002,13 +8276,13 @@
         ].filter(Boolean));
         const sharedMats = new Set([asphaltMat, _sharedFlameOuterMat, _sharedFlameCoreMat, _sharedPortGlowMat, _sharedExhaustTitaniumMat, _sharedContactShadowMat].filter(Boolean));
         root.traverse((obj) => {
-          if (obj.geometry && !_p1SharedGeo.has(obj.geometry) && !_venenoSharedGeo.has(obj.geometry) && !_ferrariSharedGeo.has(obj.geometry) && !_mclarenSharedGeo.has(obj.geometry) && !_carGLBSharedGeo.has(obj.geometry) && typeof obj.geometry.dispose === 'function') obj.geometry.dispose();
+          if (obj.geometry && !_p1SharedGeo.has(obj.geometry) && !_venenoSharedGeo.has(obj.geometry) && !_ferrariSharedGeo.has(obj.geometry) && !_mclarenSharedGeo.has(obj.geometry) && !_carGLBSharedGeo.has(obj.geometry) && !_bikeGLBSharedGeo.has(obj.geometry) && typeof obj.geometry.dispose === 'function') obj.geometry.dispose();
           if (obj.material) {
             const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
             for (const m of mats) {
-              if (!m || sharedMats.has(m) || _p1SharedMats.has(m) || _venenoSharedMats.has(m) || _ferrariSharedMats.has(m) || _mclarenSharedMats.has(m) || _carGLBSharedMats.has(m)) continue;
+              if (!m || sharedMats.has(m) || _p1SharedMats.has(m) || _venenoSharedMats.has(m) || _ferrariSharedMats.has(m) || _mclarenSharedMats.has(m) || _carGLBSharedMats.has(m) || _bikeGLBSharedMats.has(m)) continue;
               for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap']) {
-                if (m[k] && !sharedTex.has(m[k]) && !_p1SharedTex.has(m[k]) && !_venenoSharedTex.has(m[k]) && !_ferrariSharedTex.has(m[k]) && !_mclarenSharedTex.has(m[k]) && !_carGLBSharedTex.has(m[k]) && typeof m[k].dispose === 'function') m[k].dispose();
+                if (m[k] && !sharedTex.has(m[k]) && !_p1SharedTex.has(m[k]) && !_venenoSharedTex.has(m[k]) && !_ferrariSharedTex.has(m[k]) && !_mclarenSharedTex.has(m[k]) && !_carGLBSharedTex.has(m[k]) && !_bikeGLBSharedTex.has(m[k]) && typeof m[k].dispose === 'function') m[k].dispose();
               }
               if (typeof m.dispose === 'function') m.dispose();
             }
