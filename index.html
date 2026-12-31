@@ -1406,7 +1406,7 @@
 
             <button class="car-option" data-car="mercedes_amg">
               <div class="car-header">
-                <span class="car-name">AMG GT BLACK</span>
+                <span class="car-name">MERCEDES-AMG GT BLACK</span>
                 <span class="car-swatch" style="background:#cbd5e1;"></span>
               </div>
               <div class="car-spec">Mercedes-AMG &bull; Satin</div>
@@ -1755,7 +1755,7 @@
           maxSpeed: 62, accel: 31, grip: 1.20, driftSlip: 0.58, steerSpeed: 2.76
         },
         mercedes_amg: {
-          id: 'mercedes_amg', name: 'AMG GT BLACK', color: 0xcbd5e1, accent: 0x111827, caliper: 0xf97316, finish: 'satin',
+          id: 'mercedes_amg', name: 'MERCEDES-AMG GT BLACK', color: 0xcbd5e1, accent: 0x111827, caliper: 0xf97316, finish: 'satin',
           maxSpeed: 66, accel: 33, grip: 1.28, driftSlip: 0.46, steerSpeed: 2.82
         },
         audi_r8: {
@@ -7002,6 +7002,32 @@
           wheelNames: [],
           proxySize: [1.96, 0.78, 4.35],
           proxyY: 0.54,
+          flamePos: [0, 0.05, -0.05],
+          tintPaint: false
+        },
+        mercedes_amg: {
+          url: './models/mercedes_amg.glb',
+          length: 4.68,
+          rotateY: 0,
+          paintMatch: ['paint_material1'],
+          tailMatch: ['red_glaass'],
+          tireMatch: ['wheel1a_3d', 'wheel'],
+          wheelNames: [],
+          proxySize: [1.98, 0.74, 4.38],
+          proxyY: 0.52,
+          flamePos: [0, 0.05, -0.06],
+          tintPaint: true
+        },
+        audi_r8: {
+          url: './models/audi_r8.glb',
+          length: 4.62,
+          rotateY: 0,
+          paintMatch: ['meshpart2mtl'],
+          tailMatch: [],
+          tireMatch: ['tire1mtl', 'rim1mtl'],
+          wheelNames: [],
+          proxySize: [1.94, 0.72, 4.30],
+          proxyY: 0.50,
           flamePos: [0, 0.05, -0.05],
           tintPaint: false
         }
