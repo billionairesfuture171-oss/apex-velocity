@@ -5280,7 +5280,7 @@
         tailGroundGlow.castShadow = false;
         root.add(tailGroundGlow);
 
-        const visual = { root, bodyGroup, riderGroup, wheels, proceduralWheels: wheels, headMat, headOnColor, headOffColor, headGlowSprites, tailMat, flameGroup, headlightSpot, beamGroup, tailGlowLight, tailGroundGlow, sirenRed: null, sirenBlue: null, glbGroup: null, isBike: true, legPivotL, legPivotR };
+        const visual = { root, bodyGroup, riderGroup, wheels, proceduralWheels: wheels, headMat, headOnColor, headOffColor, headGlowSprites, tailMat, flameGroup, headlightSpot, beamGroup, tailGlowLight, tailGroundGlow, sirenRed: null, sirenBlue: null, glbGroup: null, isBike: true, legPivotL, legPivotR, baseBodyY: 0, anchors: null };
         if (isPlayer && state.customGLBBuffer) {
           attachGLBToPlayerVisual(state.customGLBBuffer, visual);
         } else if (typeof BUILT_IN_BIKE_GLB_CONFIG !== 'undefined' && BUILT_IN_BIKE_GLB_CONFIG[modelId]) {
@@ -6013,7 +6013,7 @@
         tailGroundGlow.castShadow = false;
         root.add(tailGroundGlow);
 
-        const visual = { root, bodyGroup, wheels, proceduralWheels: wheels, headMat, headOnColor, headOffColor, headGlowSprites, tailMat, flameGroup, headlightSpot, beamGroup, tailGlowLight, tailGroundGlow, activeWing, sirenRed, sirenBlue, glbGroup: null, glbTailMats: null };
+        const visual = { root, bodyGroup, wheels, proceduralWheels: wheels, headMat, headOnColor, headOffColor, headGlowSprites, tailMat, flameGroup, headlightSpot, beamGroup, tailGlowLight, tailGroundGlow, activeWing, sirenRed, sirenBlue, glbGroup: null, glbTailMats: null, baseBodyY: 0.095, anchors: null };
         if (isPlayer && state.customGLBBuffer) {
           attachGLBToPlayerVisual(state.customGLBBuffer, visual);
         } else if (isP1) {
@@ -6112,6 +6112,110 @@
       // Built-in optimized McLaren P1 GLB loader (cached singleton prototype, Galaxy A17 shadow proxy)
       let _p1GLBPromise = null;
       let _p1GLBPrototype = null;
+      // =========================================================================
+      // STAGE 6: SHARED GLB ANCHORS, PRIVACY GLASS, CLEAR COAT PBR & EXACT GROUNDING
+      // =========================================================================
+      const VEHICLE_ANCHORS = {
+        mclaren_p1:         { exhausts: [[0, 0.56, -2.32]], rearZ: -1.45, trackHalfW: 0.88, tailGlowZ: -2.85, flameScale: 1.15 },
+        lamborghini_veneno: { exhausts: [[-0.36, 0.42, -2.38], [0.36, 0.42, -2.38]], rearZ: -1.48, trackHalfW: 0.90, tailGlowZ: -2.92, flameScale: 0.95 },
+        ferrari:            { exhausts: [[-0.22, 0.44, -2.30], [0.22, 0.44, -2.30]], rearZ: -1.46, trackHalfW: 0.88, tailGlowZ: -2.82, flameScale: 0.95 },
+        mclaren:            { exhausts: [[0, 0.48, -2.38]], rearZ: -1.42, trackHalfW: 0.86, tailGlowZ: -2.90, flameScale: 1.10 },
+        koenigsegg:         { exhausts: [[-0.24, 0.44, -2.34], [0.24, 0.44, -2.34]], rearZ: -1.46, trackHalfW: 0.88, tailGlowZ: -2.86, flameScale: 0.95 },
+        bugatti:            { exhausts: [[-0.22, 0.36, -2.30], [0.22, 0.36, -2.30]], rearZ: -1.44, trackHalfW: 0.90, tailGlowZ: -2.84, flameScale: 0.95 },
+        bmw:                { exhausts: [[-0.44, 0.34, -2.28], [0.44, 0.34, -2.28]], rearZ: -1.40, trackHalfW: 0.88, tailGlowZ: -2.80, flameScale: 0.92 },
+        mercedes_amg:       { exhausts: [[-0.50, 0.36, -2.32], [0.50, 0.36, -2.32]], rearZ: -1.46, trackHalfW: 0.88, tailGlowZ: -2.84, flameScale: 0.92 },
+        audi_r8:            { exhausts: [[-0.52, 0.38, -2.28], [0.52, 0.38, -2.28]], rearZ: -1.42, trackHalfW: 0.86, tailGlowZ: -2.78, flameScale: 0.92 },
+        ninja_h2r:          { exhausts: [[0.22, 0.44, -1.04]], rearZ: -0.78, trackHalfW: 0.0, tailGlowZ: -1.62, flameScale: 0.72 },
+        hayabusa:           { exhausts: [[-0.22, 0.40, -1.06], [0.22, 0.40, -1.06]], rearZ: -0.78, trackHalfW: 0.0, tailGlowZ: -1.62, flameScale: 0.65 },
+        ktm_rc8c:           { exhausts: [[0.20, 0.42, -1.00]], rearZ: -0.76, trackHalfW: 0.0, tailGlowZ: -1.58, flameScale: 0.70 },
+        ducati_v4r:         { exhausts: [[0.20, 0.38, -1.02]], rearZ: -0.76, trackHalfW: 0.0, tailGlowZ: -1.60, flameScale: 0.70 }
+      };
+
+      function isPrivacyGlassMaterialName(mn) {
+        const s = (mn || '').toLowerCase();
+        // Safeguard: exclude headlights, taillights, lamps, red lenses & covers so lights stay crystal-clear
+        if (s.includes('headlight') || s.includes('light') || s.includes('lamp') || s.includes('tail') || s.includes('red') || s.includes('lens')) {
+          return false;
+        }
+        return s.includes('window') || s.includes('glass') || s.includes('vitres') || s.includes('windshield');
+      }
+
+      function applyObsidianPrivacyGlass(m) {
+        if (!m) return m;
+        const gm = m.clone();
+        if (gm.color) gm.color.setHex(0x05070c);
+        gm.transparent = true;
+        gm.opacity = 0.95;
+        gm.depthWrite = true;
+        if ('metalness' in gm) gm.metalness = 0.22;
+        if ('roughness' in gm) gm.roughness = 0.06;
+        if ('envMapIntensity' in gm) gm.envMapIntensity = 1.6;
+        return gm;
+      }
+
+      function createGLBPaintMaterial(origMat, bodyColor, finishKey, tintPaint) {
+        const fin = PAINT_FINISHES[finishKey] || PAINT_FINISHES.glossy;
+        const useClearCoat = !!(state.highGraphics && finishKey === 'glossy' && typeof THREE.MeshPhysicalMaterial === 'function');
+        let cm;
+        if (useClearCoat) {
+          cm = new THREE.MeshPhysicalMaterial({
+            name: origMat.name || '',
+            color: (tintPaint || !origMat.map) ? new THREE.Color(bodyColor) : (origMat.color ? origMat.color.clone() : new THREE.Color(0xffffff)),
+            map: origMat.map || null,
+            normalMap: origMat.normalMap || null,
+            roughnessMap: origMat.roughnessMap || null,
+            metalnessMap: origMat.metalnessMap || null,
+            metalness: fin.metalness,
+            roughness: fin.roughness,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.06,
+            envMapIntensity: Math.max(1.40, fin.envMapIntensity || 1.60)
+          });
+          if (origMat.side !== undefined) cm.side = origMat.side;
+        } else {
+          cm = origMat.clone();
+          if (tintPaint) cm.color.setHex(bodyColor);
+          cm.metalness = fin.metalness;
+          cm.roughness = fin.roughness;
+          cm.envMapIntensity = Math.max(1.30, fin.envMapIntensity || 1.50);
+        }
+        return cm;
+      }
+
+      let _glbFlameOuterGeo = null, _glbFlameCoreGeo = null, _glbFlamePortGeo = null;
+      function rebuildFlameGroupForGLB(visual, vehicleId) {
+        const anc = VEHICLE_ANCHORS[vehicleId];
+        if (!visual || !anc) return;
+        visual.anchors = anc;
+        if (visual.tailGroundGlow) {
+          visual.tailGroundGlow.position.set(0, 0.04, anc.tailGlowZ);
+        }
+        if (!visual.flameGroup) return;
+        const fg = visual.flameGroup;
+        while (fg.children.length > 0) fg.remove(fg.children[0]);
+        fg.position.set(0, 0, 0);
+        const fMats = getVolumetricFlameMats();
+        if (!_glbFlameOuterGeo) {
+          _glbFlameOuterGeo = new THREE.ConeGeometry(0.095, 1.02, 10, 1, true);
+          _glbFlameOuterGeo.rotateX(-Math.PI / 2);
+          _glbFlameCoreGeo = new THREE.ConeGeometry(0.048, 0.64, 8, 1, true);
+          _glbFlameCoreGeo.rotateX(-Math.PI / 2);
+          _glbFlamePortGeo = new THREE.CircleGeometry(0.068, 10);
+        }
+        const sc = anc.flameScale || 1.0;
+        for (let i = 0; i < anc.exhausts.length; i++) {
+          const ex = anc.exhausts[i];
+          const tip = new THREE.Group();
+          tip.position.set(ex[0], ex[1], ex[2]);
+          tip.scale.setScalar(sc);
+          const o = new THREE.Mesh(_glbFlameOuterGeo, fMats.outer); o.position.set(0, 0, -0.49);
+          const c = new THREE.Mesh(_glbFlameCoreGeo, fMats.core);   c.position.set(0, 0, -0.31);
+          const p = new THREE.Mesh(_glbFlamePortGeo, fMats.port);   p.position.set(0, 0, 0.01);
+          tip.add(o, c, p);
+          fg.add(tip);
+        }
+      }
+
       const _p1SharedTex = new Set();
       const _p1SharedGeo = new Set();
       const _p1SharedMats = new Set();
@@ -6126,7 +6230,18 @@
               const proto = gltf && gltf.scene;
               if (!proto) { resolve(null); return; }
               proto.updateMatrixWorld(true);
-              const rawBox = new THREE.Box3().setFromObject(proto);
+              // Exact vertex bounds (fixes AABB corner inflation from rotated sub-meshes causing P1 float)
+              const rawBox = new THREE.Box3();
+              const _tmpV = new THREE.Vector3();
+              proto.traverse((ch) => {
+                if (ch.isMesh && ch.geometry && ch.geometry.attributes && ch.geometry.attributes.position) {
+                  const pos = ch.geometry.attributes.position;
+                  for (let i = 0; i < pos.count; i++) {
+                    _tmpV.fromBufferAttribute(pos, i).applyMatrix4(ch.matrixWorld);
+                    rawBox.expandByPoint(_tmpV);
+                  }
+                }
+              });
               const rawSize = rawBox.getSize(new THREE.Vector3());
               const rawLen = Math.max(rawSize.x, rawSize.z) || 1;
               const scale = 4.65 / rawLen;
@@ -6134,11 +6249,26 @@
               // Ensure car length runs along Z axis (front facing +Z)
               if (rawSize.x > rawSize.z * 1.15) proto.rotation.y = Math.PI / 2;
               proto.updateMatrixWorld(true);
-              const scaledBox = new THREE.Box3().setFromObject(proto);
+              const scaledBox = new THREE.Box3();
+              let tireMinY = Infinity;
+              proto.traverse((ch) => {
+                if (ch.isMesh && ch.geometry && ch.geometry.attributes && ch.geometry.attributes.position) {
+                  const pos = ch.geometry.attributes.position;
+                  const nm = (ch.name || '').toLowerCase();
+                  const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
+                  const isTire = nm.includes('wheel_') || mats.some((m) => m && (m.name || '').toLowerCase().includes('tire'));
+                  for (let i = 0; i < pos.count; i++) {
+                    _tmpV.fromBufferAttribute(pos, i).applyMatrix4(ch.matrixWorld);
+                    scaledBox.expandByPoint(_tmpV);
+                    if (isTire && _tmpV.y < tireMinY) tireMinY = _tmpV.y;
+                  }
+                }
+              });
               const scaledCenter = scaledBox.getCenter(new THREE.Vector3());
+              const groundY = Number.isFinite(tireMinY) ? tireMinY : scaledBox.min.y;
               proto.position.x -= scaledCenter.x;
               proto.position.z -= scaledCenter.z;
-              proto.position.y -= scaledBox.min.y;
+              proto.position.y -= groundY;
               proto.updateMatrixWorld(true);
 
               // Record shared geometries, textures & non-cloned materials so disposeObject3D() never frees them
@@ -6202,12 +6332,7 @@
                   if (mn === 'carpaint') {
                     // Safeguard #1: clone Carpaint per instance for live paint finish updates
                     if (!clonedPaintMap.has(m)) {
-                      const cm = m.clone();
-                      cm.color.setHex(bodyColor);
-                      cm.metalness = fin.metalness;
-                      cm.roughness = fin.roughness;
-                      cm.envMapIntensity = Math.max(1.35, fin.envMapIntensity || 1.55);
-                      clonedPaintMap.set(m, cm);
+                      clonedPaintMap.set(m, createGLBPaintMaterial(m, bodyColor, finishKey, true));
                     }
                     return clonedPaintMap.get(m);
                   }
@@ -6223,6 +6348,9 @@
                       tailMats.push(tm);
                     }
                     return clonedTailMap.get(m);
+                  }
+                  if (isPrivacyGlassMaterialName(m.name)) {
+                    return applyObsidianPrivacyGlass(m);
                   }
                   return m;
                 });
@@ -6287,12 +6415,10 @@
           visual.glbGroup = glbWrapper;
           visual.glbTailMats = tailMats;
           visual.activeWing = null;
-          // Align Stage 1 central volumetric nitro flame cleanly to P1's central rear exhaust
-          if (visual.flameGroup) {
-            visual.flameGroup.position.set(0, 0.08, 0.02);
-          }
-          // Seat GLB flush on root y = 0.0 (offsetting against bodyGroup.position.y = 0.095)
-          glbWrapper.position.set(0, -0.095, 0);
+          rebuildFlameGroupForGLB(visual, 'mclaren_p1');
+          visual.baseBodyY = 0;
+          visual.bodyGroup.position.y = 0;
+          glbWrapper.position.set(0, 0, 0);
           visual.bodyGroup.add(glbWrapper);
           if (detectedWheels.length > 0) visual.wheels = detectedWheels;
         });
@@ -6416,12 +6542,7 @@
                   const mn = (m.name || '').toLowerCase();
                   if (mn === 'carosserie') {
                     if (!clonedPaintMap.has(m)) {
-                      const cm = m.clone();
-                      cm.color.setHex(bodyColor);
-                      cm.metalness = fin.metalness;
-                      cm.roughness = fin.roughness;
-                      cm.envMapIntensity = Math.max(1.35, fin.envMapIntensity || 1.55);
-                      clonedPaintMap.set(m, cm);
+                      clonedPaintMap.set(m, createGLBPaintMaterial(m, bodyColor, finishKey, true));
                     }
                     return clonedPaintMap.get(m);
                   }
@@ -6436,6 +6557,9 @@
                       tailMats.push(tm);
                     }
                     return clonedTailMap.get(m);
+                  }
+                  if (isPrivacyGlassMaterialName(m.name)) {
+                    return applyObsidianPrivacyGlass(m);
                   }
                   return m;
                 });
@@ -6511,11 +6635,10 @@
           visual.glbGroup = glbWrapper;
           visual.glbTailMats = tailMats;
           visual.activeWing = null;
-          if (visual.flameGroup) {
-            visual.flameGroup.position.set(0, 0.06, -0.05);
-          }
-          // Seat GLB flush on root y = 0.0 (offsetting against bodyGroup.position.y = 0.095)
-          glbWrapper.position.set(0, -0.095, 0);
+          rebuildFlameGroupForGLB(visual, 'lamborghini_veneno');
+          visual.baseBodyY = 0;
+          visual.bodyGroup.position.y = 0;
+          glbWrapper.position.set(0, 0, 0);
           visual.bodyGroup.add(glbWrapper);
           if (detectedWheels.length > 0) visual.wheels = detectedWheels;
         });
@@ -6638,12 +6761,7 @@
                   const mn = (m.name || '').toLowerCase();
                   if (mn.includes('paint_material')) {
                     if (!clonedPaintMap.has(m)) {
-                      const cm = m.clone();
-                      cm.color.setHex(bodyColor);
-                      cm.metalness = fin.metalness;
-                      cm.roughness = fin.roughness;
-                      cm.envMapIntensity = Math.max(1.35, fin.envMapIntensity || 1.55);
-                      clonedPaintMap.set(m, cm);
+                      clonedPaintMap.set(m, createGLBPaintMaterial(m, bodyColor, finishKey, true));
                     }
                     return clonedPaintMap.get(m);
                   }
@@ -6658,6 +6776,9 @@
                       tailMats.push(tm);
                     }
                     return clonedTailMap.get(m);
+                  }
+                  if (isPrivacyGlassMaterialName(m.name)) {
+                    return applyObsidianPrivacyGlass(m);
                   }
                   return m;
                 });
@@ -6733,11 +6854,10 @@
           visual.glbGroup = glbWrapper;
           visual.glbTailMats = tailMats;
           visual.activeWing = null;
-          if (visual.flameGroup) {
-            visual.flameGroup.position.set(0, 0.06, -0.02);
-          }
-          // Seat GLB flush on root y = 0.0 (offsetting against bodyGroup.position.y = 0.095)
-          glbWrapper.position.set(0, -0.095, 0);
+          rebuildFlameGroupForGLB(visual, 'ferrari');
+          visual.baseBodyY = 0;
+          visual.bodyGroup.position.y = 0;
+          glbWrapper.position.set(0, 0, 0);
           visual.bodyGroup.add(glbWrapper);
           if (detectedWheels.length > 0) visual.wheels = detectedWheels;
         });
@@ -6861,12 +6981,7 @@
                   const mn = (m.name || '').toLowerCase();
                   if (mn.includes('paint_material')) {
                     if (!clonedPaintMap.has(m)) {
-                      const cm = m.clone();
-                      cm.color.setHex(bodyColor);
-                      cm.metalness = fin.metalness;
-                      cm.roughness = fin.roughness;
-                      cm.envMapIntensity = Math.max(1.35, fin.envMapIntensity || 1.55);
-                      clonedPaintMap.set(m, cm);
+                      clonedPaintMap.set(m, createGLBPaintMaterial(m, bodyColor, finishKey, true));
                     }
                     return clonedPaintMap.get(m);
                   }
@@ -6881,6 +6996,9 @@
                       tailMats.push(tm);
                     }
                     return clonedTailMap.get(m);
+                  }
+                  if (isPrivacyGlassMaterialName(m.name)) {
+                    return applyObsidianPrivacyGlass(m);
                   }
                   return m;
                 });
@@ -6956,11 +7074,10 @@
           visual.glbGroup = glbWrapper;
           visual.glbTailMats = tailMats;
           visual.activeWing = null;
-          if (visual.flameGroup) {
-            visual.flameGroup.position.set(0, 0.05, -0.10);
-          }
-          // Seat GLB flush on root y = 0.0 (offsetting against bodyGroup.position.y = 0.095)
-          glbWrapper.position.set(0, -0.095, 0);
+          rebuildFlameGroupForGLB(visual, 'mclaren');
+          visual.baseBodyY = 0;
+          visual.bodyGroup.position.y = 0;
+          glbWrapper.position.set(0, 0, 0);
           visual.bodyGroup.add(glbWrapper);
           if (detectedWheels.length > 0) visual.wheels = detectedWheels;
         });
@@ -7153,13 +7270,7 @@
                   if (!m) return m;
                   if (_matchAny(m.name, cfg.paintMatch)) {
                     if (!clonedPaintMap.has(m)) {
-                      const cm = m.clone();
-                      if (cfg.tintPaint && !cm.map) cm.color.setHex(bodyColor);
-                      else if (cfg.tintPaint) cm.color.setHex(bodyColor);
-                      cm.metalness = fin.metalness;
-                      cm.roughness = fin.roughness;
-                      cm.envMapIntensity = Math.max(1.30, fin.envMapIntensity || 1.50);
-                      clonedPaintMap.set(m, cm);
+                      clonedPaintMap.set(m, createGLBPaintMaterial(m, bodyColor, finishKey, !!cfg.tintPaint));
                     }
                     return clonedPaintMap.get(m);
                   }
@@ -7174,6 +7285,9 @@
                       tailMats.push(tm);
                     }
                     return clonedTailMap.get(m);
+                  }
+                  if (isPrivacyGlassMaterialName(m.name)) {
+                    return applyObsidianPrivacyGlass(m);
                   }
                   return m;
                 });
@@ -7246,10 +7360,10 @@
           visual.glbGroup = glbWrapper;
           visual.glbTailMats = tailMats;
           visual.activeWing = null;
-          if (visual.flameGroup && cfg.flamePos) {
-            visual.flameGroup.position.set(cfg.flamePos[0], cfg.flamePos[1], cfg.flamePos[2]);
-          }
-          glbWrapper.position.set(0, -0.095, 0);
+          rebuildFlameGroupForGLB(visual, id);
+          visual.baseBodyY = 0;
+          visual.bodyGroup.position.y = 0;
+          glbWrapper.position.set(0, 0, 0);
           visual.bodyGroup.add(glbWrapper);
           if (detectedWheels.length > 0) visual.wheels = detectedWheels;
         });
@@ -7424,12 +7538,7 @@
                   if (!m) return m;
                   if (_matchAny(m.name, cfg.paintMatch)) {
                     if (!clonedPaintMap.has(m)) {
-                      const cm = m.clone();
-                      if (cfg.tintPaint) cm.color.setHex(bodyColor);
-                      cm.metalness = fin.metalness;
-                      cm.roughness = fin.roughness;
-                      cm.envMapIntensity = Math.max(1.30, fin.envMapIntensity || 1.50);
-                      clonedPaintMap.set(m, cm);
+                      clonedPaintMap.set(m, createGLBPaintMaterial(m, bodyColor, finishKey, !!cfg.tintPaint));
                     }
                     return clonedPaintMap.get(m);
                   }
@@ -7444,6 +7553,9 @@
                       tailMats.push(tm);
                     }
                     return clonedTailMap.get(m);
+                  }
+                  if (isPrivacyGlassMaterialName(m.name)) {
+                    return applyObsidianPrivacyGlass(m);
                   }
                   return m;
                 });
@@ -7518,9 +7630,9 @@
           visual.glbGroup = glbWrapper;
           visual.glbTailMats = tailMats;
           visual.activeWing = null;
-          if (visual.flameGroup && cfg.flamePos) {
-            visual.flameGroup.position.set(cfg.flamePos[0], cfg.flamePos[1], cfg.flamePos[2]);
-          }
+          rebuildFlameGroupForGLB(visual, id);
+          visual.baseBodyY = 0;
+          visual.bodyGroup.position.y = 0;
           glbWrapper.position.set(0, 0, 0);
           visual.bodyGroup.add(glbWrapper);
           if (detectedWheels.length > 0) visual.wheels = detectedWheels;
@@ -8276,7 +8388,7 @@
         ].filter(Boolean));
         const sharedMats = new Set([asphaltMat, _sharedFlameOuterMat, _sharedFlameCoreMat, _sharedPortGlowMat, _sharedExhaustTitaniumMat, _sharedContactShadowMat].filter(Boolean));
         root.traverse((obj) => {
-          if (obj.geometry && !_p1SharedGeo.has(obj.geometry) && !_venenoSharedGeo.has(obj.geometry) && !_ferrariSharedGeo.has(obj.geometry) && !_mclarenSharedGeo.has(obj.geometry) && !_carGLBSharedGeo.has(obj.geometry) && !_bikeGLBSharedGeo.has(obj.geometry) && typeof obj.geometry.dispose === 'function') obj.geometry.dispose();
+          if (obj.geometry && obj.geometry !== _glbFlameOuterGeo && obj.geometry !== _glbFlameCoreGeo && obj.geometry !== _glbFlamePortGeo && !_p1SharedGeo.has(obj.geometry) && !_venenoSharedGeo.has(obj.geometry) && !_ferrariSharedGeo.has(obj.geometry) && !_mclarenSharedGeo.has(obj.geometry) && !_carGLBSharedGeo.has(obj.geometry) && !_bikeGLBSharedGeo.has(obj.geometry) && typeof obj.geometry.dispose === 'function') obj.geometry.dispose();
           if (obj.material) {
             const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
             for (const m of mats) {
@@ -8549,7 +8661,7 @@
         const segFrac = THREE.MathUtils.clamp(Math.abs(alongDot) / segLen, 0, 1);
         const smoothGroundY = THREE.MathUtils.lerp(sCur.pos.y, sNeighbor.pos.y, segFrac);
         const smoothTanY = THREE.MathUtils.lerp(sCur.tan.y, sNeighbor.tan.y, segFrac);
-        p.groundY = smoothGroundY + 0.04;
+        p.groundY = smoothGroundY;
 
         if (state.stuntsEnabled && !p.airborne && fwdSpeed > 32) {
           for (const r of ramps) {
@@ -8774,7 +8886,7 @@
 
         p.visual.root.position.copy(p.pos);
         p.visual.root.rotation.y = p.yaw + p.driftAngle;
-        p.visual.bodyGroup.position.y = p.suspY;
+        p.visual.bodyGroup.position.y = (p.visual.baseBodyY || 0) + p.suspY;
         p.visual.bodyGroup.rotation.order = 'YXZ';
         p.visual.bodyGroup.rotation.z = isBike ? (p.bodyRoll + p.suspRoll * 0.18) : p.bodyRoll;
         p.visual.bodyGroup.rotation.x = p.bodyPitch + p.suspPitch;
@@ -8806,7 +8918,7 @@
 
         for (const wh of p.visual.wheels) {
           wh.spinGroup.rotation.x += (fwdSpeed * dt) / (wh.radius || 0.37);
-          if (wh.isFront) wh.pivot.rotation.y = (p.steerAngle - p.driftAngle * 0.5) * (isBike ? 0.65 : 1.0);
+          if (wh.isFront) { const maxSteerVis = isBike ? 0.28 : 0.24; wh.pivot.rotation.y = THREE.MathUtils.clamp((p.steerAngle - p.driftAngle * 0.5) * (isBike ? 0.65 : 0.85), -maxSteerVis, maxSteerVis); }
           if (!isBike && typeof wh.baseY === 'number') {
             // Wheels droop downward when airborne and articulate independently over curbs & off-road bumps
             const curbKick = (onCurb && wh.side === curbSide) ? (curbWave * 0.032) : 0;
@@ -8846,13 +8958,23 @@
           }
           const visFwd = _v1.set(Math.sin(p.yaw + p.driftAngle), 0, Math.cos(p.yaw + p.driftAngle));
           const visRight = _v2.set(Math.cos(p.yaw + p.driftAngle), 0, -Math.sin(p.yaw + p.driftAngle));
-          const rearBase = _v3.copy(p.pos).addScaledVector(visFwd, isBike ? -1.45 : -2.4);
-          rearBase.y += isBike ? 0.85 : 0.66;
-          if (isBike) {
-            spawnNitroTrail(rearBase, p.yaw + p.driftAngle);
+          const anc = p.visual.anchors;
+          if (anc && anc.exhausts) {
+            for (let ei = 0; ei < anc.exhausts.length; ei++) {
+              const ex = anc.exhausts[ei];
+              _v6.copy(p.pos).addScaledVector(visRight, ex[0]).addScaledVector(visFwd, ex[2]);
+              _v6.y += ex[1] + (p.suspY || 0);
+              spawnNitroTrail(_v6, p.yaw + p.driftAngle);
+            }
           } else {
-            spawnNitroTrail(_v6.copy(rearBase).addScaledVector(visRight, -0.78), p.yaw + p.driftAngle);
-            spawnNitroTrail(_v6.copy(rearBase).addScaledVector(visRight,  0.78), p.yaw + p.driftAngle);
+            const rearBase = _v3.copy(p.pos).addScaledVector(visFwd, isBike ? -1.45 : -2.4);
+            rearBase.y += isBike ? 0.85 : 0.66;
+            if (isBike) {
+              spawnNitroTrail(rearBase, p.yaw + p.driftAngle);
+            } else {
+              spawnNitroTrail(_v6.copy(rearBase).addScaledVector(visRight, -0.78), p.yaw + p.driftAngle);
+              spawnNitroTrail(_v6.copy(rearBase).addScaledVector(visRight,  0.78), p.yaw + p.driftAngle);
+            }
           }
         }
 
@@ -8860,16 +8982,19 @@
         if (!p.airborne && (drifting || slipRatio > 0.42 || (isBraking && Math.abs(fwdSpeed) > 22))) {
           _v1.set(Math.sin(p.yaw + p.driftAngle), 0, Math.cos(p.yaw + p.driftAngle));
           _v2.set(Math.cos(p.yaw + p.driftAngle), 0, -Math.sin(p.yaw + p.driftAngle));
-          _v3.copy(p.pos).addScaledVector(_v1, isBike ? -1.05 : -1.55);
+          const tAnc = p.visual.anchors;
+          const tRearZ = tAnc ? tAnc.rearZ : (isBike ? -1.05 : -1.55);
+          const tHalfW = tAnc ? tAnc.trackHalfW : (isBike ? 0 : 0.95);
+          _v3.copy(p.pos).addScaledVector(_v1, tRearZ);
           if (Math.random() < 0.65) {
-            const side = isBike ? 0 : (Math.random() > 0.5 ? 0.95 : -0.95);
+            const side = isBike ? 0 : (Math.random() > 0.5 ? tHalfW : -tHalfW);
             spawnSmoke(_v6.copy(_v3).addScaledVector(_v2, side));
           }
-          if (isBike) {
+          if (isBike || tHalfW === 0) {
             spawnSkidMark(_v3, p.yaw + p.driftAngle);
           } else {
-            spawnSkidMark(_v6.copy(_v3).addScaledVector(_v2, -0.95), p.yaw + p.driftAngle);
-            spawnSkidMark(_v6.copy(_v3).addScaledVector(_v2,  0.95), p.yaw + p.driftAngle);
+            spawnSkidMark(_v6.copy(_v3).addScaledVector(_v2, -tHalfW), p.yaw + p.driftAngle);
+            spawnSkidMark(_v6.copy(_v3).addScaledVector(_v2,  tHalfW), p.yaw + p.driftAngle);
           }
         }
         // Ambient Atmospheric Particle System: sunlit dust motes / tropical jungle fireflies floating near track
@@ -8988,7 +9113,7 @@
           ai.bodyPitchDyn = (ai.bodyPitchDyn || 0) + (aiPitchDyn - (ai.bodyPitchDyn || 0)) * (1 - Math.exp(-9 * dt));
 
           ai.visual.root.position.copy(ai.pos); ai.visual.root.rotation.y = ai.yaw + ai.spinYaw;
-          ai.visual.bodyGroup.position.y = ai.suspY;
+          ai.visual.bodyGroup.position.y = (ai.visual.baseBodyY || 0) + ai.suspY;
           ai.visual.bodyGroup.rotation.x = -Math.asin(Math.max(-0.45, Math.min(0.45, tan.y))) + ai.bodyPitchDyn;
           ai.visual.bodyGroup.rotation.z = ai.hitRoll + ai.bodyRoll;
           const aiBraking = ai.speed > targetSpeed + 4;
@@ -9559,14 +9684,14 @@
       function resetCarToTrack() {
         if (!playerCar || state.mode !== 'racing') return;
         const s = trackSamples[playerCar.trackIdx];
-        playerCar.pos.copy(s.pos).add(new THREE.Vector3(0, 0.08, 0));
+        playerCar.pos.copy(s.pos);
         playerCar.vel.set(0, 0, 0); playerCar.velY = 0; playerCar.airborne = false;
         playerCar.speed = 0; playerCar.yaw = Math.atan2(s.tan.x, s.tan.z);
         playerCar.steerAngle = 0; playerCar.driftAngle = 0; playerCar.liveDriftScore = 0; playerCar._driftFrac = 0;
         playerCar.bodyRoll = 0; playerCar.bodyPitch = 0; playerCar.airPitch = 0;
         playerCar.suspY = 0; playerCar.suspVelY = 0; playerCar.suspPitch = 0; playerCar.suspPitchVel = 0;
         playerCar.suspRoll = 0; playerCar.suspRollVel = 0; playerCar.prevFwdSpeed = 0; playerCar.prevGear = 'N';
-        if (playerCar.visual && playerCar.visual.bodyGroup) playerCar.visual.bodyGroup.position.y = 0;
+        if (playerCar.visual && playerCar.visual.bodyGroup) playerCar.visual.bodyGroup.position.y = (playerCar.visual.baseBodyY || 0);
         if (playerCar.visual && playerCar.visual.activeWing) {
           playerCar.visual.activeWing.position.y = 1.16;
           playerCar.visual.activeWing.rotation.x = 0.0;
