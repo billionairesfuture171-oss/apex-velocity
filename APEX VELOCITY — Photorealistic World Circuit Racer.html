@@ -1354,10 +1354,10 @@
 
             <button class="car-option" data-car="mclaren">
               <div class="car-header">
-                <span class="car-name">WOKING 765-GT</span>
+                <span class="car-name">MCLAREN SPEEDTAIL</span>
                 <span class="car-swatch" style="background:#f97316;"></span>
               </div>
-              <div class="car-spec">McLaren Aero &bull; Satin</div>
+              <div class="car-spec">Speedtail Hyper-GT &bull; Satin</div>
               <div class="stat-bars">
                 <div class="stat-row"><span>SPD</span><div class="stat-track"><div class="stat-fill" style="width:91%"></div></div></div>
                 <div class="stat-row"><span>ACC</span><div class="stat-track"><div class="stat-fill" style="width:93%"></div></div></div>
@@ -1739,7 +1739,7 @@
           maxSpeed: 64, accel: 32, grip: 1.24, driftSlip: 0.44, steerSpeed: 2.74
         },
         mclaren: {
-          id: 'mclaren', name: 'WOKING 765-GT', color: 0xff6b12, accent: 0x11151d, caliper: 0xef4444, finish: 'satin',
+          id: 'mclaren', name: 'MCLAREN SPEEDTAIL', color: 0xff6b12, accent: 0x11151d, caliper: 0xef4444, finish: 'satin',
           maxSpeed: 64, accel: 32, grip: 1.30, driftSlip: 0.42, steerSpeed: 2.84
         },
         koenigsegg: {
@@ -6020,6 +6020,8 @@
           attachBuiltInVenenoGLBToVisual(visual, bodyColor, finishKey);
         } else if (mId === 'ferrari') {
           attachBuiltInFerrariGLBToVisual(visual, bodyColor, finishKey);
+        } else if (mId === 'mclaren') {
+          attachBuiltInMcLarenGLBToVisual(visual, bodyColor, finishKey);
         }
         return visual;
       }
@@ -6729,6 +6731,229 @@
           visual.activeWing = null;
           if (visual.flameGroup) {
             visual.flameGroup.position.set(0, 0.06, -0.02);
+          }
+          // Seat GLB flush on root y = 0.0 (offsetting against bodyGroup.position.y = 0.095)
+          glbWrapper.position.set(0, -0.095, 0);
+          visual.bodyGroup.add(glbWrapper);
+          if (detectedWheels.length > 0) visual.wheels = detectedWheels;
+        });
+      }
+
+      // Built-in McLaren Speedtail GLB (models/mclaren.glb) — Galaxy A17 optimized singleton loader
+      let _mclarenGLBPromise = null;
+      let _mclarenGLBPrototype = null;
+      const _mclarenSharedTex = new Set();
+      const _mclarenSharedGeo = new Set();
+      const _mclarenSharedMats = new Set();
+
+      function loadBuiltInMcLarenGLB() {
+        if (_mclarenGLBPromise) return _mclarenGLBPromise;
+        _mclarenGLBPromise = new Promise((resolve) => {
+          if (typeof THREE.GLTFLoader === 'undefined') { resolve(null); return; }
+          try {
+            const loader = new THREE.GLTFLoader();
+            loader.load('./models/mclaren.glb', (gltf) => {
+              const proto = gltf && gltf.scene;
+              if (!proto) { resolve(null); return; }
+              proto.updateMatrixWorld(true);
+              const rawBox = new THREE.Box3();
+              const _tmpV = new THREE.Vector3();
+              proto.traverse((ch) => {
+                if (ch.isMesh && ch.geometry && ch.geometry.attributes && ch.geometry.attributes.position) {
+                  const pos = ch.geometry.attributes.position;
+                  for (let i = 0; i < pos.count; i++) {
+                    _tmpV.fromBufferAttribute(pos, i).applyMatrix4(ch.matrixWorld);
+                    rawBox.expandByPoint(_tmpV);
+                  }
+                }
+              });
+              const rawSize = rawBox.getSize(new THREE.Vector3());
+              const rawLen = Math.max(rawSize.x, rawSize.z) || 1;
+              // Sleek long-tail Speedtail proportions (~4.85 units)
+              const scale = 4.85 / rawLen;
+              proto.scale.setScalar(scale);
+              // Ensure car length runs along Z axis (front facing +Z)
+              if (rawSize.x > rawSize.z * 1.15) proto.rotation.y = Math.PI / 2;
+              proto.updateMatrixWorld(true);
+
+              const scaledBox = new THREE.Box3();
+              let tireMinY = Infinity;
+              proto.traverse((ch) => {
+                if (ch.isMesh && ch.geometry && ch.geometry.attributes && ch.geometry.attributes.position) {
+                  const pos = ch.geometry.attributes.position;
+                  const nm = ch.name || '';
+                  const isWheel = (nm === 'WHEEL_FL' || nm === 'WHEEL_FR' || nm === 'WHEEL_RL' || nm === 'WHEEL_RR');
+                  for (let i = 0; i < pos.count; i++) {
+                    _tmpV.fromBufferAttribute(pos, i).applyMatrix4(ch.matrixWorld);
+                    scaledBox.expandByPoint(_tmpV);
+                    if (isWheel && _tmpV.y < tireMinY) tireMinY = _tmpV.y;
+                  }
+                }
+              });
+              const scaledCenter = scaledBox.getCenter(new THREE.Vector3());
+              const groundY = Number.isFinite(tireMinY) ? tireMinY : scaledBox.min.y;
+              proto.position.x -= scaledCenter.x;
+              proto.position.z -= scaledCenter.z;
+              proto.position.y -= groundY;
+              proto.updateMatrixWorld(true);
+
+              // Record shared geometries, textures & non-cloned materials so disposeObject3D() never frees them
+              proto.traverse((child) => {
+                if (child.isMesh) {
+                  child.castShadow = false;
+                  child.receiveShadow = false;
+                  if (child.geometry) _mclarenSharedGeo.add(child.geometry);
+                  if (child.material) {
+                    const mats = Array.isArray(child.material) ? child.material : [child.material];
+                    for (const m of mats) {
+                      if (!m) continue;
+                      const mn = (m.name || '').toLowerCase();
+                      if (!mn.includes('paint_material') && mn !== 'red_glass') {
+                        _mclarenSharedMats.add(m);
+                      }
+                      for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap']) {
+                        if (m[k]) _mclarenSharedTex.add(m[k]);
+                      }
+                    }
+                  }
+                }
+              });
+
+              _mclarenGLBPrototype = proto;
+              resolve(proto);
+            }, undefined, (err) => {
+              console.warn('Built-in McLaren Speedtail GLB unavailable — using procedural model:', err);
+              resolve(null);
+            });
+          } catch (e) {
+            resolve(null);
+          }
+        });
+        return _mclarenGLBPromise;
+      }
+
+      function attachBuiltInMcLarenGLBToVisual(visual, bodyColor, finishKey) {
+        if (!visual || state.customGLBBuffer) return;
+        loadBuiltInMcLarenGLB().then((proto) => {
+          if (!proto || !visual || state.customGLBBuffer) return;
+          if (!visual.root || !visual.root.parent) return;
+
+          const model = proto.clone(true);
+          const fin = PAINT_FINISHES[finishKey] || PAINT_FINISHES.glossy;
+          const tailMats = [];
+          const wheelMap = new Map();
+          const clonedPaintMap = new Map();
+          const clonedTailMap = new Map();
+
+          model.traverse((child) => {
+            if (child.isMesh) {
+              child.castShadow = false;
+              child.receiveShadow = false;
+              if (child.material) {
+                const isArr = Array.isArray(child.material);
+                const mats = isArr ? child.material : [child.material];
+                const outMats = mats.map((m) => {
+                  if (!m) return m;
+                  const mn = (m.name || '').toLowerCase();
+                  if (mn.includes('paint_material')) {
+                    if (!clonedPaintMap.has(m)) {
+                      const cm = m.clone();
+                      cm.color.setHex(bodyColor);
+                      cm.metalness = fin.metalness;
+                      cm.roughness = fin.roughness;
+                      cm.envMapIntensity = Math.max(1.35, fin.envMapIntensity || 1.55);
+                      clonedPaintMap.set(m, cm);
+                    }
+                    return clonedPaintMap.get(m);
+                  }
+                  if (mn === 'red_glass') {
+                    if (!clonedTailMap.has(m)) {
+                      const tm = m.clone();
+                      if (tm.emissive) {
+                        tm.emissive.setRGB(0.95, 0.06, 0.06);
+                        tm.emissiveIntensity = 1.25;
+                      }
+                      clonedTailMap.set(m, tm);
+                      tailMats.push(tm);
+                    }
+                    return clonedTailMap.get(m);
+                  }
+                  return m;
+                });
+                child.material = isArr ? outMats : outMats[0];
+              }
+            }
+            const nm = child.name || '';
+            if (nm === 'WHEEL_FL' || nm === 'WHEEL_FR' || nm === 'WHEEL_RL' || nm === 'WHEEL_RR') {
+              wheelMap.set(nm, child);
+            }
+          });
+
+          // Wrap merged WHEEL_FL, WHEEL_FR, WHEEL_RL, WHEEL_RR in centered pivots for spin & front steer
+          model.updateMatrixWorld(true);
+          const detectedWheels = [];
+          wheelMap.forEach((wheelNode, name) => {
+            if (!wheelNode.parent) return;
+            const wBox = new THREE.Box3();
+            const _tmpV = new THREE.Vector3();
+            wheelNode.traverse((ch) => {
+              if (ch.isMesh && ch.geometry && ch.geometry.attributes && ch.geometry.attributes.position) {
+                const pos = ch.geometry.attributes.position;
+                for (let i = 0; i < pos.count; i++) {
+                  _tmpV.fromBufferAttribute(pos, i).applyMatrix4(ch.matrixWorld);
+                  wBox.expandByPoint(_tmpV);
+                }
+              }
+            });
+            if (wBox.isEmpty()) return;
+            const wWorldCenter = wBox.getCenter(new THREE.Vector3());
+            const wLocalCenter = wheelNode.parent.worldToLocal(wWorldCenter.clone());
+            const isFront = (name === 'WHEEL_FL' || name === 'WHEEL_FR');
+            const side = (name === 'WHEEL_FR' || name === 'WHEEL_RR') ? 1 : -1;
+            const pivot = new THREE.Group();
+            pivot.name = name + '_PIVOT';
+            pivot.position.copy(wLocalCenter);
+            const spinGroup = new THREE.Group();
+            spinGroup.name = name + '_SPIN';
+            wheelNode.parent.add(pivot);
+            pivot.add(spinGroup);
+            const nodeOffset = wheelNode.position.clone().sub(wLocalCenter);
+            wheelNode.position.copy(nodeOffset);
+            spinGroup.add(wheelNode);
+            detectedWheels.push({
+              pivot, spinGroup, isFront,
+              radius: 0.355, baseY: pivot.position.y,
+              side, suspOffset: 0
+            });
+          });
+
+          // Single 12-triangle invisible shadow-caster proxy (Galaxy A17 Mali-G57 safe)
+          const shadowProxyGeo = new THREE.BoxGeometry(1.90, 0.72, 4.55);
+          const shadowProxyMat = new THREE.MeshBasicMaterial({
+            color: 0x000000, transparent: false, colorWrite: false, depthWrite: false
+          });
+          const shadowProxy = new THREE.Mesh(shadowProxyGeo, shadowProxyMat);
+          shadowProxy.position.set(0, 0.50, 0.0);
+          shadowProxy.castShadow = true;
+          shadowProxy.receiveShadow = false;
+          const glbWrapper = new THREE.Group();
+          glbWrapper.add(model, shadowProxy);
+
+          // Hide procedural hull & wheels, preserving Stage 5 aoPlane, tailGroundGlow, beamGroup & volumetric nitro flame
+          visual.bodyGroup.children.forEach((ch) => {
+            if (ch !== visual.flameGroup && ch !== visual.beamGroup && ch !== visual.tailGlowLight) ch.visible = false;
+          });
+          if (visual.proceduralWheels) visual.proceduralWheels.forEach((w) => { w.pivot.visible = false; });
+
+          if (visual.glbGroup) {
+            disposeObject3D(visual.glbGroup);
+            visual.bodyGroup.remove(visual.glbGroup);
+          }
+          visual.glbGroup = glbWrapper;
+          visual.glbTailMats = tailMats;
+          visual.activeWing = null;
+          if (visual.flameGroup) {
+            visual.flameGroup.position.set(0, 0.05, -0.10);
           }
           // Seat GLB flush on root y = 0.0 (offsetting against bodyGroup.position.y = 0.095)
           glbWrapper.position.set(0, -0.095, 0);
@@ -7486,13 +7711,13 @@
         ].filter(Boolean));
         const sharedMats = new Set([asphaltMat, _sharedFlameOuterMat, _sharedFlameCoreMat, _sharedPortGlowMat, _sharedExhaustTitaniumMat, _sharedContactShadowMat].filter(Boolean));
         root.traverse((obj) => {
-          if (obj.geometry && !_p1SharedGeo.has(obj.geometry) && !_venenoSharedGeo.has(obj.geometry) && !_ferrariSharedGeo.has(obj.geometry) && typeof obj.geometry.dispose === 'function') obj.geometry.dispose();
+          if (obj.geometry && !_p1SharedGeo.has(obj.geometry) && !_venenoSharedGeo.has(obj.geometry) && !_ferrariSharedGeo.has(obj.geometry) && !_mclarenSharedGeo.has(obj.geometry) && typeof obj.geometry.dispose === 'function') obj.geometry.dispose();
           if (obj.material) {
             const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
             for (const m of mats) {
-              if (!m || sharedMats.has(m) || _p1SharedMats.has(m) || _venenoSharedMats.has(m) || _ferrariSharedMats.has(m)) continue;
+              if (!m || sharedMats.has(m) || _p1SharedMats.has(m) || _venenoSharedMats.has(m) || _ferrariSharedMats.has(m) || _mclarenSharedMats.has(m)) continue;
               for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap']) {
-                if (m[k] && !sharedTex.has(m[k]) && !_p1SharedTex.has(m[k]) && !_venenoSharedTex.has(m[k]) && !_ferrariSharedTex.has(m[k]) && typeof m[k].dispose === 'function') m[k].dispose();
+                if (m[k] && !sharedTex.has(m[k]) && !_p1SharedTex.has(m[k]) && !_venenoSharedTex.has(m[k]) && !_ferrariSharedTex.has(m[k]) && !_mclarenSharedTex.has(m[k]) && typeof m[k].dispose === 'function') m[k].dispose();
               }
               if (typeof m.dispose === 'function') m.dispose();
             }
