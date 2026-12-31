@@ -1727,7 +1727,7 @@
 
       const CAR_SPECS = {
         mclaren_p1: {
-          id: 'mclaren_p1', name: 'MCLAREN P1', color: 0xf25c05, accent: 0x11151d, caliper: 0xf97316, finish: 'glossy',
+          id: 'mclaren_p1', name: 'MCLAREN P1', color: 0xe84805, accent: 0x11151d, caliper: 0xf97316, finish: 'glossy',
           maxSpeed: 66, accel: 33, grip: 1.30, driftSlip: 0.42, steerSpeed: 2.86
         },
         lamborghini_veneno: {
@@ -2526,6 +2526,44 @@
         ctx.fillStyle = g; ctx.fillRect(0, 0, size, size);
         tailGroundGlowTex = new THREE.CanvasTexture(c);
         return tailGroundGlowTex;
+      }
+
+      let p1HexMeshTex = null;
+      function getP1HexMeshTexture() {
+        if (p1HexMeshTex) return p1HexMeshTex;
+        const size = 64;
+        const c = document.createElement('canvas'); c.width = size; c.height = size;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#07090e';
+        ctx.fillRect(0, 0, size, size);
+        // Repeating staggered open honeycomb/hex pattern matching real P1 rear fascia
+        const rx = 8, ry = 5.5;
+        ctx.fillStyle = '#020305';
+        ctx.strokeStyle = '#252c38';
+        ctx.lineWidth = 1.6;
+        for (let row = -1; row <= 12; row++) {
+          const cy = row * 11;
+          const off = (row & 1) ? 8 : 0;
+          for (let col = -1; col <= 5; col++) {
+            const cx = col * 16 + off;
+            ctx.beginPath();
+            ctx.moveTo(cx - rx * 0.55, cy - ry);
+            ctx.lineTo(cx + rx * 0.55, cy - ry);
+            ctx.lineTo(cx + rx, cy);
+            ctx.lineTo(cx + rx * 0.55, cy + ry);
+            ctx.lineTo(cx - rx * 0.55, cy + ry);
+            ctx.lineTo(cx - rx, cy);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+        p1HexMeshTex = new THREE.CanvasTexture(c);
+        p1HexMeshTex.wrapS = THREE.RepeatWrapping;
+        p1HexMeshTex.wrapT = THREE.RepeatWrapping;
+        p1HexMeshTex.repeat.set(5, 1.8);
+        p1HexMeshTex.encoding = THREE.sRGBEncoding;
+        return p1HexMeshTex;
       }
 
       let lightGlowTex = null;
@@ -5418,9 +5456,13 @@
           bodyGroup.add(roofCap);
 
           if (isP1) {
-            const roofScoop = new THREE.Mesh(createRoundedBoxGeo(0.32, 0.085, 0.56, 0.03, 3), carbonMat);
-            roofScoop.position.set(0, roofH + 0.055, -0.34);
-            bodyGroup.add(roofScoop);
+            // Iconic McLaren P1 carbon roof air snorkel scoop + dark intake throat
+            const roofScoop = new THREE.Mesh(createRoundedBoxGeo(0.28, 0.088, 0.62, 0.032, 3), carbonMat);
+            roofScoop.position.set(0, roofH + 0.058, -0.26);
+            const scoopMouth = new THREE.Mesh(createRoundedBoxGeo(0.19, 0.050, 0.06, 0.014, 2), darkWellMat);
+            scoopMouth.position.set(0, roofH + 0.064, 0.045);
+            scoopMouth.castShadow = false;
+            bodyGroup.add(roofScoop, scoopMouth);
           }
           // Glowing V8/V12 engine bay visible under rear louver deck
           const engBlock = new THREE.Mesh(createRoundedBoxGeo(0.66, 0.16, 0.88, 0.04, 3), redEngineMat);
@@ -5446,10 +5488,53 @@
           bodyGroup.add(roofBar, sirenRed, sirenBlue);
         }
 
-        // 4. ACTIVE SWAN-NECK / CARBON GT REAR WING
-        if (!isChiron) {
-          const wingY = isVeneno ? 1.12 : (isMercedes ? 1.13 : (isAudi ? 1.04 : (isP1 ? 1.04 : 1.08)));
-          const wingW = isVeneno ? 2.08 : (isMercedes ? 2.04 : (isAudi ? 1.90 : (isP1 ? 1.94 : 1.98)));
+        // 4. ACTIVE SWAN-NECK / CARBON GT REAR WING (skipped for Chiron & replaced with custom active airfoil for P1!)
+        let activeWing = null;
+        if (isP1) {
+          activeWing = new THREE.Group();
+          activeWing.position.set(0, 0.96, -2.06);
+          // Curved body-colored McLaren P1 active rear wing airfoil
+          const p1WingShape = new THREE.Shape();
+          p1WingShape.moveTo(-0.22, 0.0);
+          p1WingShape.quadraticCurveTo(-0.04, 0.055, 0.20, 0.032);
+          p1WingShape.quadraticCurveTo(0.24, 0.012, 0.20, -0.008);
+          p1WingShape.quadraticCurveTo(-0.02, 0.014, -0.22, -0.010);
+          p1WingShape.closePath();
+          const p1WingGeo = new THREE.ExtrudeGeometry(p1WingShape, {
+            depth: 1.56, bevelEnabled: true, bevelThickness: 0.018, bevelSize: 0.012, bevelSegments: 2, curveSegments: 6
+          });
+          p1WingGeo.center();
+          p1WingGeo.rotateY(Math.PI / 2);
+          const p1Blade = new THREE.Mesh(p1WingGeo, paintMat);
+          p1Blade.position.set(0, 0.15, -0.06);
+          p1Blade.rotation.x = 0.09;
+          p1Blade.castShadow = true;
+          const p1Gurney = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.018, 0.026), carbonMat);
+          p1Gurney.position.set(0, 0.172, -0.26);
+          p1Gurney.castShadow = false;
+          // Subtle downward-curving body-colored wing tips matching real P1 airfoil
+          [-1, 1].forEach(side => {
+            const wTip = new THREE.Mesh(createRoundedBoxGeo(0.036, 0.095, 0.34, 0.014, 2), paintMat);
+            wTip.position.set(side * 0.79, 0.125, -0.08);
+            wTip.rotation.z = side * 0.28;
+            wTip.castShadow = false;
+            activeWing.add(wTip);
+            // Metallic silver twin hydraulic struts rising from the rear deck
+            const strutMain = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.34, 0.056), chromeMat);
+            strutMain.position.set(side * 0.42, 0.0, 0.02);
+            strutMain.rotation.x = -0.22;
+            strutMain.castShadow = false;
+            const strutPiston = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.26, 8), chromeMat);
+            strutPiston.position.set(side * 0.42, -0.02, -0.06);
+            strutPiston.rotation.x = 0.26;
+            strutPiston.castShadow = false;
+            activeWing.add(strutMain, strutPiston);
+          });
+          activeWing.add(p1Blade, p1Gurney);
+          bodyGroup.add(activeWing);
+        } else if (!isChiron) {
+          const wingY = isVeneno ? 1.12 : (isMercedes ? 1.13 : (isAudi ? 1.04 : 1.08));
+          const wingW = isVeneno ? 2.08 : (isMercedes ? 2.04 : (isAudi ? 1.90 : 1.98));
           const wingBlade = new THREE.Mesh(createRoundedBoxGeo(wingW, 0.048, 0.34, 0.018, 3), carbonMat);
           wingBlade.position.set(0, wingY, -2.14); wingBlade.rotation.x = 0.10; wingBlade.castShadow = true;
           bodyGroup.add(wingBlade);
@@ -5478,46 +5563,173 @@
         const tailMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.55, 0.12, 0.12) });
         const headGlowSprites = [];
 
-        [-1, 1].forEach(side => {
-          // Recessed dark headlight housing + crisp LED blade + clear lens + night halo sprite
-          const hlPod = new THREE.Mesh(createRoundedBoxGeo(0.36, 0.11, 0.38, 0.03, 3), darkWellMat);
-          hlPod.position.set(side * 0.66, 0.49, 1.98); hlPod.rotation.y = side * -0.24; hlPod.rotation.x = 0.18;
-          const hlLed = new THREE.Mesh(createRoundedBoxGeo(0.30, 0.042, 0.28, 0.014, 2), headMat);
-          hlLed.position.set(side * 0.67, 0.51, 2.02); hlLed.rotation.y = side * -0.24; hlLed.rotation.x = 0.18;
-          const hlLens = new THREE.Mesh(createRoundedBoxGeo(0.37, 0.09, 0.34, 0.024, 2), glassMat);
-          hlLens.position.set(side * 0.67, 0.51, 2.03); hlLens.rotation.y = side * -0.24; hlLens.rotation.x = 0.18;
-          const hlSprite = new THREE.Sprite(new THREE.SpriteMaterial({
-            map: getLightGlowTexture(), color: 0xe0f2fe, transparent: true, opacity: 0.72,
-            blending: THREE.AdditiveBlending, depthWrite: false
-          }));
-          hlSprite.position.set(side * 0.68, 0.52, 2.18); hlSprite.scale.set(0.95, 0.55, 1);
-          hlSprite.visible = WEATHER_PRESETS[state.weather].headlights;
-          headGlowSprites.push(hlSprite);
-          bodyGroup.add(hlPod, hlLed, hlLens, hlSprite);
+        if (!isP1) {
+          [-1, 1].forEach(side => {
+            // Recessed dark headlight housing + crisp LED blade + clear lens + night halo sprite
+            const hlPod = new THREE.Mesh(createRoundedBoxGeo(0.36, 0.11, 0.38, 0.03, 3), darkWellMat);
+            hlPod.position.set(side * 0.66, 0.49, 1.98); hlPod.rotation.y = side * -0.24; hlPod.rotation.x = 0.18;
+            const hlLed = new THREE.Mesh(createRoundedBoxGeo(0.30, 0.042, 0.28, 0.014, 2), headMat);
+            hlLed.position.set(side * 0.67, 0.51, 2.02); hlLed.rotation.y = side * -0.24; hlLed.rotation.x = 0.18;
+            const hlLens = new THREE.Mesh(createRoundedBoxGeo(0.37, 0.09, 0.34, 0.024, 2), glassMat);
+            hlLens.position.set(side * 0.67, 0.51, 2.03); hlLens.rotation.y = side * -0.24; hlLens.rotation.x = 0.18;
+            const hlSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+              map: getLightGlowTexture(), color: 0xe0f2fe, transparent: true, opacity: 0.72,
+              blending: THREE.AdditiveBlending, depthWrite: false
+            }));
+            hlSprite.position.set(side * 0.68, 0.52, 2.18); hlSprite.scale.set(0.95, 0.55, 1);
+            hlSprite.visible = WEATHER_PRESETS[state.weather].headlights;
+            headGlowSprites.push(hlSprite);
+            bodyGroup.add(hlPod, hlLed, hlLens, hlSprite);
 
-          // Sculpted LED Taillights + subtle red halo
-          const tlMain = new THREE.Mesh(createRoundedBoxGeo(0.56, 0.058, 0.08, 0.018, 3), tailMat);
-          tlMain.position.set(side * 0.64, 0.68, -2.30); tlMain.rotation.y = side * 0.10;
-          const tlAccent = new THREE.Mesh(createRoundedBoxGeo(0.24, 0.042, 0.08, 0.014, 2), tailMat);
-          tlAccent.position.set(side * 0.86, 0.62, -2.26); tlAccent.rotation.z = side * -0.52;
-          const tlGlow = new THREE.Sprite(new THREE.SpriteMaterial({
-            map: getLightGlowTexture(), color: 0xff2233, transparent: true, opacity: 0.42,
-            blending: THREE.AdditiveBlending, depthWrite: false
-          }));
-          tlGlow.position.set(side * 0.66, 0.67, -2.38); tlGlow.scale.set(0.85, 0.40, 1);
-          bodyGroup.add(tlMain, tlAccent, tlGlow);
-        });
-        if (isChiron || isP1) {
-          const lightBar = new THREE.Mesh(createRoundedBoxGeo(1.52, 0.038, 0.06, 0.012, 2), tailMat);
-          lightBar.position.set(0, 0.68, -2.31);
-          bodyGroup.add(lightBar);
+            // Sculpted LED Taillights + subtle red halo
+            const tlMain = new THREE.Mesh(createRoundedBoxGeo(0.56, 0.058, 0.08, 0.018, 3), tailMat);
+            tlMain.position.set(side * 0.64, 0.68, -2.30); tlMain.rotation.y = side * 0.10;
+            const tlAccent = new THREE.Mesh(createRoundedBoxGeo(0.24, 0.042, 0.08, 0.014, 2), tailMat);
+            tlAccent.position.set(side * 0.86, 0.62, -2.26); tlAccent.rotation.z = side * -0.52;
+            const tlGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+              map: getLightGlowTexture(), color: 0xff2233, transparent: true, opacity: 0.42,
+              blending: THREE.AdditiveBlending, depthWrite: false
+            }));
+            tlGlow.position.set(side * 0.66, 0.67, -2.38); tlGlow.scale.set(0.85, 0.40, 1);
+            bodyGroup.add(tlMain, tlAccent, tlGlow);
+          });
+          if (isChiron) {
+            const lightBar = new THREE.Mesh(createRoundedBoxGeo(1.52, 0.038, 0.06, 0.012, 2), tailMat);
+            lightBar.position.set(0, 0.68, -2.31);
+            bodyGroup.add(lightBar);
+          }
         }
         // Signature Hero DNA Kits (McLaren P1, Lamborghini Veneno, Bugatti Chiron, BMW M4 GT3-CSL)
         if (isP1) {
-          [-0.36, 0.36].forEach(nx => {
-            const nostril = new THREE.Mesh(createRoundedBoxGeo(0.28, 0.055, 0.48, 0.018, 3), darkWellMat);
-            nostril.position.set(nx, 0.61, 1.54); nostril.rotation.x = 0.16;
-            bodyGroup.add(nostril);
+          // A. REAR FASCIA: Full-width dark hex-mesh recess framed by curved haunches
+          const p1HexMat = new THREE.MeshStandardMaterial({
+            map: getP1HexMeshTexture(), roughness: 0.88, metalness: 0.18
+          });
+          const rearMeshPanel = new THREE.Mesh(new THREE.PlaneGeometry(1.74, 0.42), p1HexMat);
+          rearMeshPanel.position.set(0, 0.56, -2.305);
+          rearMeshPanel.rotation.y = Math.PI;
+          rearMeshPanel.castShadow = false;
+          const rearMeshFrame = new THREE.Mesh(createRoundedBoxGeo(1.80, 0.045, 0.09, 0.015, 2), carbonMat);
+          rearMeshFrame.position.set(0, 0.77, -2.285);
+          rearMeshFrame.castShadow = false;
+          bodyGroup.add(rearMeshPanel, rearMeshFrame);
+
+          // Continuous ultra-thin curved red LED taillight ribbon wrapping the upper/outer hex mesh edge
+          const ribbonPts = [
+            new THREE.Vector3(-0.88, 0.48, -2.28),
+            new THREE.Vector3(-0.92, 0.67, -2.29),
+            new THREE.Vector3(-0.62, 0.75, -2.315),
+            new THREE.Vector3(-0.26, 0.73, -2.325),
+            new THREE.Vector3( 0.00, 0.72, -2.325),
+            new THREE.Vector3( 0.26, 0.73, -2.325),
+            new THREE.Vector3( 0.62, 0.75, -2.315),
+            new THREE.Vector3( 0.92, 0.67, -2.29),
+            new THREE.Vector3( 0.88, 0.48, -2.28)
+          ];
+          const ribbonCurve = new THREE.CatmullRomCurve3(ribbonPts);
+          const ribbonGeo = new THREE.TubeGeometry(ribbonCurve, 28, 0.018, 6, false);
+          const ribbonMesh = new THREE.Mesh(ribbonGeo, tailMat);
+          ribbonMesh.castShadow = false;
+          bodyGroup.add(ribbonMesh);
+          [-0.68, 0.68].forEach(gx => {
+            const tlGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+              map: getLightGlowTexture(), color: 0xff2233, transparent: true, opacity: 0.40,
+              blending: THREE.AdditiveBlending, depthWrite: false
+            }));
+            tlGlow.position.set(gx, 0.72, -2.37); tlGlow.scale.set(0.88, 0.34, 1);
+            bodyGroup.add(tlGlow);
+          });
+
+          // Sculpted carbon rear diffuser with twin Venturi tunnels, vertical strakes & lower red reflectors
+          const diffBase = new THREE.Mesh(createRoundedBoxGeo(1.72, 0.19, 0.26, 0.03, 2), carbonMat);
+          diffBase.position.set(0, 0.25, -2.24);
+          diffBase.castShadow = false;
+          bodyGroup.add(diffBase);
+          [-0.64, -0.44, -0.18, 0.18, 0.44, 0.64].forEach(sx => {
+            const strake = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.20, 0.24), darkWellMat);
+            strake.position.set(sx, 0.22, -2.27);
+            strake.rotation.x = 0.22;
+            strake.castShadow = false;
+            bodyGroup.add(strake);
+          });
+          [-1, 1].forEach(side => {
+            // Venturi tunnel arch cap
+            const tunnel = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, 0.24), darkWellMat);
+            tunnel.position.set(side * 0.42, 0.33, -2.26);
+            tunnel.castShadow = false;
+            // Subtle lower vertical red reflector accent
+            const refl = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.15, 0.028), tailMat);
+            refl.position.set(side * 0.76, 0.32, -2.32);
+            refl.rotation.z = side * -0.18;
+            refl.castShadow = false;
+            bodyGroup.add(tunnel, refl);
+          });
+
+          // B. FRONT FASCIA: Carbon "smiling" lower bumper, wide splitter, cheek blades & boomerang DRL headlights
+          const smileBumper = new THREE.Mesh(createRoundedBoxGeo(1.48, 0.16, 0.24, 0.04, 2), carbonMat);
+          smileBumper.position.set(0, 0.29, 2.26);
+          smileBumper.castShadow = false;
+          const frontSplitter = new THREE.Mesh(createRoundedBoxGeo(1.94, 0.036, 0.34, 0.014, 2), carbonMat);
+          frontSplitter.position.set(0, 0.19, 2.25);
+          frontSplitter.castShadow = false;
+          bodyGroup.add(smileBumper, frontSplitter);
+
+          [-1, 1].forEach(side => {
+            // Outer orange cheek blade wrapping up around the carbon intake
+            const cheek = new THREE.Mesh(createRoundedBoxGeo(0.20, 0.19, 0.26, 0.04, 2), paintMat);
+            cheek.position.set(side * 0.76, 0.30, 2.18);
+            cheek.rotation.y = side * -0.26; cheek.rotation.z = side * -0.18;
+            cheek.castShadow = false;
+            // Recessed dark McLaren boomerang headlight socket
+            const hlSocket = new THREE.Mesh(createRoundedBoxGeo(0.38, 0.13, 0.36, 0.03, 2), darkWellMat);
+            hlSocket.position.set(side * 0.67, 0.49, 1.98);
+            hlSocket.rotation.y = side * -0.32; hlSocket.rotation.x = 0.22;
+            hlSocket.castShadow = false;
+            // Curved icy-white/cyan upper boomerang DRL blade
+            const drlCurve = new THREE.CatmullRomCurve3([
+              new THREE.Vector3(side * 0.50, 0.49, 2.12),
+              new THREE.Vector3(side * 0.68, 0.54, 2.04),
+              new THREE.Vector3(side * 0.81, 0.51, 1.90),
+              new THREE.Vector3(side * 0.76, 0.43, 1.99)
+            ]);
+            const drlMesh = new THREE.Mesh(new THREE.TubeGeometry(drlCurve, 12, 0.018, 5, false), headMat);
+            drlMesh.castShadow = false;
+            const hlSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+              map: getLightGlowTexture(), color: 0xd8f3ff, transparent: true, opacity: 0.74,
+              blending: THREE.AdditiveBlending, depthWrite: false
+            }));
+            hlSprite.position.set(side * 0.68, 0.51, 2.17); hlSprite.scale.set(0.92, 0.48, 1);
+            hlSprite.visible = WEATHER_PRESETS[state.weather].headlights;
+            headGlowSprites.push(hlSprite);
+            bodyGroup.add(cheek, hlSocket, drlMesh, hlSprite);
+
+            // C. Twin recessed teardrop hood aero ducts/nostrils
+            const ductOuter = new THREE.Mesh(createRoundedBoxGeo(0.27, 0.055, 0.52, 0.024, 3), paintMat);
+            ductOuter.position.set(side * 0.35, 0.60, 1.48); ductOuter.rotation.x = 0.17;
+            ductOuter.castShadow = false;
+            const ductCore = new THREE.Mesh(createRoundedBoxGeo(0.19, 0.045, 0.42, 0.018, 2), darkWellMat);
+            ductCore.position.set(side * 0.35, 0.612, 1.50); ductCore.rotation.x = 0.17;
+            ductCore.castShadow = false;
+            bodyGroup.add(ductOuter, ductCore);
+
+            // D. Deep undercut carbon side door intake scoops sweeping into rear haunches
+            const scoopPanel = new THREE.Mesh(createRoundedBoxGeo(0.08, 0.34, 1.06, 0.024, 2), carbonMat);
+            scoopPanel.position.set(side * (waistW - 0.01), 0.56, -0.32);
+            scoopPanel.rotation.y = side * -0.07;
+            scoopPanel.castShadow = false;
+            const scoopLip = new THREE.Mesh(createRoundedBoxGeo(0.05, 0.28, 0.22, 0.014, 2), darkWellMat);
+            scoopLip.position.set(side * (waistW + 0.01), 0.57, -0.78);
+            scoopLip.castShadow = false;
+            // Slim stalk side mirror
+            const stalk = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.026, 0.048), carbonMat);
+            stalk.position.set(side * 0.80, 0.88, 0.46);
+            stalk.rotation.z = side * 0.22;
+            stalk.castShadow = false;
+            const mirrorCap = new THREE.Mesh(createRoundedBoxGeo(0.16, 0.076, 0.11, 0.028, 2), carbonMat);
+            mirrorCap.position.set(side * 0.90, 0.91, 0.43);
+            mirrorCap.rotation.y = side * -0.18;
+            mirrorCap.castShadow = false;
+            bodyGroup.add(scoopPanel, scoopLip, stalk, mirrorCap);
           });
         } else if (isVeneno) {
           [-1, 1].forEach(side => {
@@ -5611,14 +5823,42 @@
 
         const exhaustTiMat = getExhaustTitaniumMaterial();
         exhaustXs.forEach(ex => {
-          const ey = isP1 ? 0.48 : 0.34;
-          const exRad = isP1 ? 0.095 : (isAudi ? 0.076 : 0.056);
-          const exPipe = new THREE.Mesh(new THREE.CylinderGeometry(exRad, exRad, 0.18, 14), exhaustTiMat);
-          exPipe.rotation.x = Math.PI / 2;
-          exPipe.position.set(ex, ey, -2.31);
-          bodyGroup.add(exPipe);
+          const ey = isP1 ? 0.56 : 0.34;
+          if (isP1) {
+            // Iconic McLaren P1 single central trapezoidal/hexagonal chrome-rimmed exhaust bezel
+            const bezelShape = new THREE.Shape();
+            bezelShape.moveTo(-0.22,  0.075);
+            bezelShape.lineTo( 0.22,  0.075);
+            bezelShape.lineTo( 0.17, -0.075);
+            bezelShape.lineTo(-0.17, -0.075);
+            bezelShape.closePath();
+            const holePath = new THREE.Path();
+            holePath.moveTo(-0.185,  0.048);
+            holePath.lineTo( 0.185,  0.048);
+            holePath.lineTo( 0.140, -0.048);
+            holePath.lineTo(-0.140, -0.048);
+            holePath.closePath();
+            bezelShape.holes.push(holePath);
+            const bezelGeo = new THREE.ExtrudeGeometry(bezelShape, {
+              depth: 0.12, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.010, bevelSegments: 2
+            });
+            bezelGeo.center();
+            const bezelMesh = new THREE.Mesh(bezelGeo, chromeMat);
+            bezelMesh.position.set(0, ey, -2.325);
+            bezelMesh.castShadow = false;
+            const throatMesh = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.092, 0.10), darkWellMat);
+            throatMesh.position.set(0, ey, -2.295);
+            throatMesh.castShadow = false;
+            bodyGroup.add(bezelMesh, throatMesh);
+          } else {
+            const exRad = isAudi ? 0.076 : 0.056;
+            const exPipe = new THREE.Mesh(new THREE.CylinderGeometry(exRad, exRad, 0.18, 14), exhaustTiMat);
+            exPipe.rotation.x = Math.PI / 2;
+            exPipe.position.set(ex, ey, -2.31);
+            bodyGroup.add(exPipe);
+          }
           const tipGroup = new THREE.Group();
-          tipGroup.position.set(ex, ey, -2.36);
+          tipGroup.position.set(ex, ey, isP1 ? -2.39 : -2.36);
           const o = new THREE.Mesh(fOuterGeo, fMats.outer); o.position.set(0, 0, -0.51);
           const c = new THREE.Mesh(fCoreGeo, fMats.core);   c.position.set(0, 0, -0.33);
           const port = new THREE.Mesh(portGeo, fMats.port); port.position.set(0, 0, 0.02);
@@ -5672,10 +5912,21 @@
           const hubNut = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, w + 0.055, 8), caliperMat); hubNut.rotation.z = Math.PI / 2;
           spinGroup.add(tire, barrel, dish, rotor, hubNut);
 
-          const spokeGeo = new THREE.BoxGeometry(w + 0.034, r * 1.32, mId === 'koenigsegg' ? 0.052 : 0.030);
-          for (let s = 0; s < spokeCount; s++) {
-            const sp = new THREE.Mesh(spokeGeo, rimMat); sp.rotation.x = (s / spokeCount) * Math.PI;
-            spinGroup.add(sp);
+          if (isP1) {
+            // McLaren P1 signature dark satin-anthracite 5-twin-spoke (10 slim spokes) exposing rotors & calipers
+            const p1SpokeGeo = new THREE.BoxGeometry(w + 0.036, r * 1.32, 0.020);
+            for (let s = 0; s < 5; s++) {
+              const baseAng = (s / 5) * Math.PI;
+              const sA = new THREE.Mesh(p1SpokeGeo, rimMat); sA.rotation.x = baseAng - 0.085;
+              const sB = new THREE.Mesh(p1SpokeGeo, rimMat); sB.rotation.x = baseAng + 0.085;
+              spinGroup.add(sA, sB);
+            }
+          } else {
+            const spokeGeo = new THREE.BoxGeometry(w + 0.034, r * 1.32, mId === 'koenigsegg' ? 0.052 : 0.030);
+            for (let s = 0; s < spokeCount; s++) {
+              const sp = new THREE.Mesh(spokeGeo, rimMat); sp.rotation.x = (s / spokeCount) * Math.PI;
+              spinGroup.add(sp);
+            }
           }
           if (isVeneno) {
             const rimRing = new THREE.Mesh(new THREE.TorusGeometry(r * 0.72, 0.016, 8, 24), redEngineMat);
@@ -5736,7 +5987,7 @@
         tailGroundGlow.castShadow = false;
         root.add(tailGroundGlow);
 
-        const visual = { root, bodyGroup, wheels, proceduralWheels: wheels, headMat, headOnColor, headOffColor, headGlowSprites, tailMat, flameGroup, headlightSpot, beamGroup, tailGlowLight, tailGroundGlow, sirenRed, sirenBlue, glbGroup: null };
+        const visual = { root, bodyGroup, wheels, proceduralWheels: wheels, headMat, headOnColor, headOffColor, headGlowSprites, tailMat, flameGroup, headlightSpot, beamGroup, tailGlowLight, tailGroundGlow, activeWing, sirenRed, sirenBlue, glbGroup: null };
         if (isPlayer && state.customGLBBuffer) {
           attachGLBToPlayerVisual(state.customGLBBuffer, visual);
         }
@@ -6567,7 +6818,7 @@
           oceanNormalTex, villaTex, carPaintFlakeNormal,
           tirePBR && tirePBR.map, tirePBR && tirePBR.normalMap, rotorTex,
           buildingTex, trimSheetTex, contactShadowTex, lightGlowTex,
-          headlightBeamTex, exhaustTitaniumTex, tailGroundGlowTex
+          headlightBeamTex, exhaustTitaniumTex, tailGroundGlowTex, p1HexMeshTex
         ].filter(Boolean));
         const sharedMats = new Set([asphaltMat, _sharedFlameOuterMat, _sharedFlameCoreMat, _sharedPortGlowMat, _sharedExhaustTitaniumMat, _sharedContactShadowMat].filter(Boolean));
         root.traverse((obj) => {
@@ -7116,6 +7367,13 @@
         if (p.visual.tailGlowLight) p.visual.tailGlowLight.intensity = isBraking ? 2.2 : (w.headlights ? 0.75 : 0.0);
         if (p.visual.tailGroundGlow && p.visual.tailGroundGlow.material) {
           p.visual.tailGroundGlow.material.opacity = isBraking ? (w.wet ? 0.72 : 0.56) : (w.wet ? (isBike ? 0.24 : 0.28) : (isBike ? 0.12 : 0.14));
+        }
+        if (p.visual.activeWing) {
+          const wLerp = Math.min(1, dt * 8.5);
+          const targetWingY = isBraking ? 1.04 : 0.96;
+          const targetWingPitch = isBraking ? -0.34 : 0.0;
+          p.visual.activeWing.position.y += (targetWingY - p.visual.activeWing.position.y) * wLerp;
+          p.visual.activeWing.rotation.x += (targetWingPitch - p.visual.activeWing.rotation.x) * wLerp;
         }
         p.visual.flameGroup.visible = boosting;
         if (boosting) {
@@ -7846,6 +8104,10 @@
         playerCar.suspY = 0; playerCar.suspVelY = 0; playerCar.suspPitch = 0; playerCar.suspPitchVel = 0;
         playerCar.suspRoll = 0; playerCar.suspRollVel = 0; playerCar.prevFwdSpeed = 0; playerCar.prevGear = 'N';
         if (playerCar.visual && playerCar.visual.bodyGroup) playerCar.visual.bodyGroup.position.y = 0;
+        if (playerCar.visual && playerCar.visual.activeWing) {
+          playerCar.visual.activeWing.position.y = 0.96;
+          playerCar.visual.activeWing.rotation.x = 0.0;
+        }
         playerCar.nitroActive = false; playerCar.wrongWay = false; playerCar.lastU = s.u;
         resetSpeedLines();
         if (dom.driftPill) dom.driftPill.classList.remove('active');
