@@ -6011,9 +6011,11 @@
         tailGroundGlow.castShadow = false;
         root.add(tailGroundGlow);
 
-        const visual = { root, bodyGroup, wheels, proceduralWheels: wheels, headMat, headOnColor, headOffColor, headGlowSprites, tailMat, flameGroup, headlightSpot, beamGroup, tailGlowLight, tailGroundGlow, activeWing, sirenRed, sirenBlue, glbGroup: null };
+        const visual = { root, bodyGroup, wheels, proceduralWheels: wheels, headMat, headOnColor, headOffColor, headGlowSprites, tailMat, flameGroup, headlightSpot, beamGroup, tailGlowLight, tailGroundGlow, activeWing, sirenRed, sirenBlue, glbGroup: null, glbTailMats: null };
         if (isPlayer && state.customGLBBuffer) {
           attachGLBToPlayerVisual(state.customGLBBuffer, visual);
+        } else if (isP1) {
+          attachBuiltInP1GLBToVisual(visual, bodyColor, finishKey);
         }
         return visual;
       }
@@ -6095,6 +6097,195 @@
         } catch (e) {
           fail('Load failed — using built-in supercar');
         }
+      }
+
+      // Built-in optimized McLaren P1 GLB loader (cached singleton prototype, Galaxy A17 shadow proxy)
+      let _p1GLBPromise = null;
+      let _p1GLBPrototype = null;
+      const _p1SharedTex = new Set();
+      const _p1SharedGeo = new Set();
+      const _p1SharedMats = new Set();
+
+      function loadBuiltInP1GLB() {
+        if (_p1GLBPromise) return _p1GLBPromise;
+        _p1GLBPromise = new Promise((resolve) => {
+          if (typeof THREE.GLTFLoader === 'undefined') { resolve(null); return; }
+          try {
+            const loader = new THREE.GLTFLoader();
+            loader.load('./models/mclaren_p1.glb', (gltf) => {
+              const proto = gltf && gltf.scene;
+              if (!proto) { resolve(null); return; }
+              proto.updateMatrixWorld(true);
+              const rawBox = new THREE.Box3().setFromObject(proto);
+              const rawSize = rawBox.getSize(new THREE.Vector3());
+              const rawLen = Math.max(rawSize.x, rawSize.z) || 1;
+              const scale = 4.65 / rawLen;
+              proto.scale.setScalar(scale);
+              // Ensure car length runs along Z axis (front facing +Z)
+              if (rawSize.x > rawSize.z * 1.15) proto.rotation.y = Math.PI / 2;
+              proto.updateMatrixWorld(true);
+              const scaledBox = new THREE.Box3().setFromObject(proto);
+              const scaledCenter = scaledBox.getCenter(new THREE.Vector3());
+              proto.position.x -= scaledCenter.x;
+              proto.position.z -= scaledCenter.z;
+              proto.position.y -= scaledBox.min.y;
+              proto.updateMatrixWorld(true);
+
+              // Record shared geometries, textures & non-cloned materials so disposeObject3D() never frees them
+              proto.traverse((child) => {
+                if (child.isMesh) {
+                  child.castShadow = false;
+                  child.receiveShadow = false;
+                  if (child.geometry) _p1SharedGeo.add(child.geometry);
+                  if (child.material) {
+                    const mats = Array.isArray(child.material) ? child.material : [child.material];
+                    for (const m of mats) {
+                      if (!m) continue;
+                      const mn = (m.name || '').toLowerCase();
+                      if (mn !== 'carpaint' && mn !== 'taillights') {
+                        _p1SharedMats.add(m);
+                      }
+                      for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap']) {
+                        if (m[k]) _p1SharedTex.add(m[k]);
+                      }
+                    }
+                  }
+                }
+              });
+
+              _p1GLBPrototype = proto;
+              resolve(proto);
+            }, undefined, (err) => {
+              console.warn('Built-in McLaren P1 GLB unavailable — using procedural P1:', err);
+              resolve(null);
+            });
+          } catch (e) {
+            resolve(null);
+          }
+        });
+        return _p1GLBPromise;
+      }
+
+      function attachBuiltInP1GLBToVisual(visual, bodyColor, finishKey) {
+        if (!visual || state.customGLBBuffer) return;
+        loadBuiltInP1GLB().then((proto) => {
+          if (!proto || !visual || state.customGLBBuffer) return;
+          if (!visual.root || !visual.root.parent) return;
+
+          const model = proto.clone(true);
+          const fin = PAINT_FINISHES[finishKey] || PAINT_FINISHES.glossy;
+          const tailMats = [];
+          const wheelMap = new Map();
+          const clonedPaintMap = new Map();
+          const clonedTailMap = new Map();
+
+          model.traverse((child) => {
+            if (child.isMesh) {
+              child.castShadow = false;
+              child.receiveShadow = false;
+              if (child.material) {
+                const isArr = Array.isArray(child.material);
+                const mats = isArr ? child.material : [child.material];
+                const outMats = mats.map((m) => {
+                  if (!m) return m;
+                  const mn = (m.name || '').toLowerCase();
+                  if (mn === 'carpaint') {
+                    // Safeguard #1: clone Carpaint per instance for live paint finish updates
+                    if (!clonedPaintMap.has(m)) {
+                      const cm = m.clone();
+                      cm.color.setHex(bodyColor);
+                      cm.metalness = fin.metalness;
+                      cm.roughness = fin.roughness;
+                      cm.envMapIntensity = Math.max(1.35, fin.envMapIntensity || 1.55);
+                      clonedPaintMap.set(m, cm);
+                    }
+                    return clonedPaintMap.get(m);
+                  }
+                  if (mn === 'taillights') {
+                    // Safeguard #1: clone Taillights per instance so player braking never lights AI P1s
+                    if (!clonedTailMap.has(m)) {
+                      const tm = m.clone();
+                      if (tm.emissive) {
+                        tm.emissive.setRGB(0.85, 0.06, 0.06);
+                        tm.emissiveIntensity = 1.15;
+                      }
+                      clonedTailMap.set(m, tm);
+                      tailMats.push(tm);
+                    }
+                    return clonedTailMap.get(m);
+                  }
+                  return m;
+                });
+                child.material = isArr ? outMats : outMats[0];
+              }
+            }
+            const nm = child.name || '';
+            if (nm === 'WHEEL_RF' || nm === 'WHEEL_LF' || nm === 'WHEEL_RR' || nm === 'WHEEL_LR') {
+              wheelMap.set(nm, child);
+            }
+          });
+
+          // Wrap WHEEL_RF, WHEEL_LF, WHEEL_RR, WHEEL_LR in pivots centered at each wheel's local bounding-box center
+          model.updateMatrixWorld(true);
+          const detectedWheels = [];
+          wheelMap.forEach((wheelNode, name) => {
+            if (!wheelNode.parent) return;
+            const wBox = new THREE.Box3().setFromObject(wheelNode);
+            const wWorldCenter = wBox.getCenter(new THREE.Vector3());
+            const wLocalCenter = wheelNode.parent.worldToLocal(wWorldCenter.clone());
+            const isFront = (name === 'WHEEL_RF' || name === 'WHEEL_LF');
+            const pivot = new THREE.Group();
+            pivot.name = name + '_PIVOT';
+            pivot.position.copy(wLocalCenter);
+            const spinGroup = new THREE.Group();
+            spinGroup.name = name + '_SPIN';
+            wheelNode.parent.add(pivot);
+            pivot.add(spinGroup);
+            const nodeOffset = wheelNode.position.clone().sub(wLocalCenter);
+            wheelNode.position.copy(nodeOffset);
+            spinGroup.add(wheelNode);
+            detectedWheels.push({
+              pivot, spinGroup, isFront,
+              radius: 0.365, baseY: pivot.position.y,
+              side: (name === 'WHEEL_RF' || name === 'WHEEL_RR') ? 1 : -1,
+              suspOffset: 0
+            });
+          });
+
+          // Safeguard #2: single 12-triangle invisible shadow-caster proxy (colorWrite: false, depthWrite: false, transparent: false)
+          const shadowProxyGeo = new THREE.BoxGeometry(1.92, 0.72, 4.35);
+          const shadowProxyMat = new THREE.MeshBasicMaterial({
+            color: 0x000000, transparent: false, colorWrite: false, depthWrite: false
+          });
+          const shadowProxy = new THREE.Mesh(shadowProxyGeo, shadowProxyMat);
+          shadowProxy.position.set(0, 0.56, 0.0);
+          shadowProxy.castShadow = true;
+          shadowProxy.receiveShadow = false;
+          const glbWrapper = new THREE.Group();
+          glbWrapper.add(model, shadowProxy);
+
+          // Hide procedural hull & wheels, preserving Stage 5 aoPlane, tailGroundGlow, beamGroup & volumetric nitro flame
+          visual.bodyGroup.children.forEach((ch) => {
+            if (ch !== visual.flameGroup && ch !== visual.beamGroup && ch !== visual.tailGlowLight) ch.visible = false;
+          });
+          if (visual.proceduralWheels) visual.proceduralWheels.forEach((w) => { w.pivot.visible = false; });
+
+          if (visual.glbGroup) {
+            disposeObject3D(visual.glbGroup);
+            visual.bodyGroup.remove(visual.glbGroup);
+          }
+          visual.glbGroup = glbWrapper;
+          visual.glbTailMats = tailMats;
+          visual.activeWing = null;
+          // Align Stage 1 central volumetric nitro flame cleanly to P1's central rear exhaust
+          if (visual.flameGroup) {
+            visual.flameGroup.position.set(0, 0.08, 0.02);
+          }
+          // Seat GLB flush on root y = 0.0 (offsetting against bodyGroup.position.y = 0.095)
+          glbWrapper.position.set(0, -0.095, 0);
+          visual.bodyGroup.add(glbWrapper);
+          if (detectedWheels.length > 0) visual.wheels = detectedWheels;
+        });
       }
 
       // =========================================================================
@@ -6846,13 +7037,13 @@
         ].filter(Boolean));
         const sharedMats = new Set([asphaltMat, _sharedFlameOuterMat, _sharedFlameCoreMat, _sharedPortGlowMat, _sharedExhaustTitaniumMat, _sharedContactShadowMat].filter(Boolean));
         root.traverse((obj) => {
-          if (obj.geometry && typeof obj.geometry.dispose === 'function') obj.geometry.dispose();
+          if (obj.geometry && !_p1SharedGeo.has(obj.geometry) && typeof obj.geometry.dispose === 'function') obj.geometry.dispose();
           if (obj.material) {
             const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
             for (const m of mats) {
-              if (!m || sharedMats.has(m)) continue;
+              if (!m || sharedMats.has(m) || _p1SharedMats.has(m)) continue;
               for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap']) {
-                if (m[k] && !sharedTex.has(m[k]) && typeof m[k].dispose === 'function') m[k].dispose();
+                if (m[k] && !sharedTex.has(m[k]) && !_p1SharedTex.has(m[k]) && typeof m[k].dispose === 'function') m[k].dispose();
               }
               if (typeof m.dispose === 'function') m.dispose();
             }
@@ -7389,6 +7580,15 @@
 
         p.visual.tailMat.color.setRGB(isBraking ? 2.8 : 1.15, 0.10, 0.10);
         if (p.visual.tailGlowLight) p.visual.tailGlowLight.intensity = isBraking ? 2.2 : (w.headlights ? 0.75 : 0.0);
+        if (p.visual.glbTailMats) {
+          for (let ti = 0; ti < p.visual.glbTailMats.length; ti++) {
+            const tm = p.visual.glbTailMats[ti];
+            if (tm && tm.emissive) {
+              tm.emissive.setRGB(isBraking ? 1.85 : 0.85, 0.06, 0.06);
+              tm.emissiveIntensity = isBraking ? 2.8 : 1.15;
+            }
+          }
+        }
         if (p.visual.tailGroundGlow && p.visual.tailGroundGlow.material) {
           p.visual.tailGroundGlow.material.opacity = isBraking ? (w.wet ? 0.72 : 0.56) : (w.wet ? (isBike ? 0.24 : 0.28) : (isBike ? 0.12 : 0.14));
         }
