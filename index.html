@@ -1341,10 +1341,10 @@
 
             <button class="car-option" data-car="ferrari">
               <div class="car-header">
-                <span class="car-name">SCUDERIA F-XX</span>
+                <span class="car-name">FERRARI DAYTONA SP3</span>
                 <span class="car-swatch" style="background:#dc2626;"></span>
               </div>
-              <div class="car-spec">Ferrari V12 &bull; Glossy</div>
+              <div class="car-spec">Daytona SP3 V12 &bull; Glossy</div>
               <div class="stat-bars">
                 <div class="stat-row"><span>SPD</span><div class="stat-track"><div class="stat-fill" style="width:92%"></div></div></div>
                 <div class="stat-row"><span>ACC</span><div class="stat-track"><div class="stat-fill" style="width:91%"></div></div></div>
@@ -1735,7 +1735,7 @@
           maxSpeed: 68, accel: 34, grip: 1.25, driftSlip: 0.45, steerSpeed: 2.78
         },
         ferrari: {
-          id: 'ferrari', name: 'SCUDERIA F-XX', color: 0xe61c24, accent: 0x141820, caliper: 0xfacc15, finish: 'glossy',
+          id: 'ferrari', name: 'FERRARI DAYTONA SP3', color: 0xe61c24, accent: 0x141820, caliper: 0xfacc15, finish: 'glossy',
           maxSpeed: 64, accel: 32, grip: 1.24, driftSlip: 0.44, steerSpeed: 2.74
         },
         mclaren: {
@@ -6018,6 +6018,8 @@
           attachBuiltInP1GLBToVisual(visual, bodyColor, finishKey);
         } else if (isVeneno) {
           attachBuiltInVenenoGLBToVisual(visual, bodyColor, finishKey);
+        } else if (mId === 'ferrari') {
+          attachBuiltInFerrariGLBToVisual(visual, bodyColor, finishKey);
         }
         return visual;
       }
@@ -6505,6 +6507,228 @@
           visual.activeWing = null;
           if (visual.flameGroup) {
             visual.flameGroup.position.set(0, 0.06, -0.05);
+          }
+          // Seat GLB flush on root y = 0.0 (offsetting against bodyGroup.position.y = 0.095)
+          glbWrapper.position.set(0, -0.095, 0);
+          visual.bodyGroup.add(glbWrapper);
+          if (detectedWheels.length > 0) visual.wheels = detectedWheels;
+        });
+      }
+
+      // Built-in Ferrari Daytona SP3 GLB (models/ferrari.glb) — Galaxy A17 optimized singleton loader
+      let _ferrariGLBPromise = null;
+      let _ferrariGLBPrototype = null;
+      const _ferrariSharedTex = new Set();
+      const _ferrariSharedGeo = new Set();
+      const _ferrariSharedMats = new Set();
+
+      function loadBuiltInFerrariGLB() {
+        if (_ferrariGLBPromise) return _ferrariGLBPromise;
+        _ferrariGLBPromise = new Promise((resolve) => {
+          if (typeof THREE.GLTFLoader === 'undefined') { resolve(null); return; }
+          try {
+            const loader = new THREE.GLTFLoader();
+            loader.load('./models/ferrari.glb', (gltf) => {
+              const proto = gltf && gltf.scene;
+              if (!proto) { resolve(null); return; }
+              proto.updateMatrixWorld(true);
+              const rawBox = new THREE.Box3();
+              const _tmpV = new THREE.Vector3();
+              proto.traverse((ch) => {
+                if (ch.isMesh && ch.geometry && ch.geometry.attributes && ch.geometry.attributes.position) {
+                  const pos = ch.geometry.attributes.position;
+                  for (let i = 0; i < pos.count; i++) {
+                    _tmpV.fromBufferAttribute(pos, i).applyMatrix4(ch.matrixWorld);
+                    rawBox.expandByPoint(_tmpV);
+                  }
+                }
+              });
+              const rawSize = rawBox.getSize(new THREE.Vector3());
+              const rawLen = Math.max(rawSize.x, rawSize.z) || 1;
+              const scale = 4.65 / rawLen;
+              proto.scale.setScalar(scale);
+              // Ensure car length runs along Z axis (front facing +Z)
+              if (rawSize.x > rawSize.z * 1.15) proto.rotation.y = Math.PI / 2;
+              proto.updateMatrixWorld(true);
+
+              const scaledBox = new THREE.Box3();
+              let tireMinY = Infinity;
+              proto.traverse((ch) => {
+                if (ch.isMesh && ch.geometry && ch.geometry.attributes && ch.geometry.attributes.position) {
+                  const pos = ch.geometry.attributes.position;
+                  const nm = ch.name || '';
+                  const isWheel = (nm === 'WHEEL_FL' || nm === 'WHEEL_FR' || nm === 'WHEEL_RL' || nm === 'WHEEL_RR');
+                  for (let i = 0; i < pos.count; i++) {
+                    _tmpV.fromBufferAttribute(pos, i).applyMatrix4(ch.matrixWorld);
+                    scaledBox.expandByPoint(_tmpV);
+                    if (isWheel && _tmpV.y < tireMinY) tireMinY = _tmpV.y;
+                  }
+                }
+              });
+              const scaledCenter = scaledBox.getCenter(new THREE.Vector3());
+              const groundY = Number.isFinite(tireMinY) ? tireMinY : scaledBox.min.y;
+              proto.position.x -= scaledCenter.x;
+              proto.position.z -= scaledCenter.z;
+              proto.position.y -= groundY;
+              proto.updateMatrixWorld(true);
+
+              // Record shared geometries, textures & non-cloned materials so disposeObject3D() never frees them
+              proto.traverse((child) => {
+                if (child.isMesh) {
+                  child.castShadow = false;
+                  child.receiveShadow = false;
+                  if (child.geometry) _ferrariSharedGeo.add(child.geometry);
+                  if (child.material) {
+                    const mats = Array.isArray(child.material) ? child.material : [child.material];
+                    for (const m of mats) {
+                      if (!m) continue;
+                      const mn = (m.name || '').toLowerCase();
+                      if (!mn.includes('paint_material') && !mn.includes('lightemissivea_material')) {
+                        _ferrariSharedMats.add(m);
+                      }
+                      for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap']) {
+                        if (m[k]) _ferrariSharedTex.add(m[k]);
+                      }
+                    }
+                  }
+                }
+              });
+
+              _ferrariGLBPrototype = proto;
+              resolve(proto);
+            }, undefined, (err) => {
+              console.warn('Built-in Ferrari Daytona SP3 GLB unavailable — using procedural model:', err);
+              resolve(null);
+            });
+          } catch (e) {
+            resolve(null);
+          }
+        });
+        return _ferrariGLBPromise;
+      }
+
+      function attachBuiltInFerrariGLBToVisual(visual, bodyColor, finishKey) {
+        if (!visual || state.customGLBBuffer) return;
+        loadBuiltInFerrariGLB().then((proto) => {
+          if (!proto || !visual || state.customGLBBuffer) return;
+          if (!visual.root || !visual.root.parent) return;
+
+          const model = proto.clone(true);
+          const fin = PAINT_FINISHES[finishKey] || PAINT_FINISHES.glossy;
+          const tailMats = [];
+          const wheelMap = new Map();
+          const clonedPaintMap = new Map();
+          const clonedTailMap = new Map();
+
+          model.traverse((child) => {
+            if (child.isMesh) {
+              child.castShadow = false;
+              child.receiveShadow = false;
+              if (child.material) {
+                const isArr = Array.isArray(child.material);
+                const mats = isArr ? child.material : [child.material];
+                const outMats = mats.map((m) => {
+                  if (!m) return m;
+                  const mn = (m.name || '').toLowerCase();
+                  if (mn.includes('paint_material')) {
+                    if (!clonedPaintMap.has(m)) {
+                      const cm = m.clone();
+                      cm.color.setHex(bodyColor);
+                      cm.metalness = fin.metalness;
+                      cm.roughness = fin.roughness;
+                      cm.envMapIntensity = Math.max(1.35, fin.envMapIntensity || 1.55);
+                      clonedPaintMap.set(m, cm);
+                    }
+                    return clonedPaintMap.get(m);
+                  }
+                  if (mn.includes('lightemissivea_material')) {
+                    if (!clonedTailMap.has(m)) {
+                      const tm = m.clone();
+                      if (tm.emissive) {
+                        tm.emissive.setRGB(0.95, 0.06, 0.06);
+                        tm.emissiveIntensity = 1.15;
+                      }
+                      clonedTailMap.set(m, tm);
+                      tailMats.push(tm);
+                    }
+                    return clonedTailMap.get(m);
+                  }
+                  return m;
+                });
+                child.material = isArr ? outMats : outMats[0];
+              }
+            }
+            const nm = child.name || '';
+            if (nm === 'WHEEL_FL' || nm === 'WHEEL_FR' || nm === 'WHEEL_RL' || nm === 'WHEEL_RR') {
+              wheelMap.set(nm, child);
+            }
+          });
+
+          // Wrap merged WHEEL_FL, WHEEL_FR, WHEEL_RL, WHEEL_RR in centered pivots for spin & front steer
+          model.updateMatrixWorld(true);
+          const detectedWheels = [];
+          wheelMap.forEach((wheelNode, name) => {
+            if (!wheelNode.parent) return;
+            const wBox = new THREE.Box3();
+            const _tmpV = new THREE.Vector3();
+            wheelNode.traverse((ch) => {
+              if (ch.isMesh && ch.geometry && ch.geometry.attributes && ch.geometry.attributes.position) {
+                const pos = ch.geometry.attributes.position;
+                for (let i = 0; i < pos.count; i++) {
+                  _tmpV.fromBufferAttribute(pos, i).applyMatrix4(ch.matrixWorld);
+                  wBox.expandByPoint(_tmpV);
+                }
+              }
+            });
+            if (wBox.isEmpty()) return;
+            const wWorldCenter = wBox.getCenter(new THREE.Vector3());
+            const wLocalCenter = wheelNode.parent.worldToLocal(wWorldCenter.clone());
+            const isFront = (name === 'WHEEL_FL' || name === 'WHEEL_FR');
+            const side = (name === 'WHEEL_FR' || name === 'WHEEL_RR') ? 1 : -1;
+            const pivot = new THREE.Group();
+            pivot.name = name + '_PIVOT';
+            pivot.position.copy(wLocalCenter);
+            const spinGroup = new THREE.Group();
+            spinGroup.name = name + '_SPIN';
+            wheelNode.parent.add(pivot);
+            pivot.add(spinGroup);
+            const nodeOffset = wheelNode.position.clone().sub(wLocalCenter);
+            wheelNode.position.copy(nodeOffset);
+            spinGroup.add(wheelNode);
+            detectedWheels.push({
+              pivot, spinGroup, isFront,
+              radius: 0.355, baseY: pivot.position.y,
+              side, suspOffset: 0
+            });
+          });
+
+          // Single 12-triangle invisible shadow-caster proxy (Galaxy A17 Mali-G57 safe)
+          const shadowProxyGeo = new THREE.BoxGeometry(1.98, 0.72, 4.35);
+          const shadowProxyMat = new THREE.MeshBasicMaterial({
+            color: 0x000000, transparent: false, colorWrite: false, depthWrite: false
+          });
+          const shadowProxy = new THREE.Mesh(shadowProxyGeo, shadowProxyMat);
+          shadowProxy.position.set(0, 0.50, 0.0);
+          shadowProxy.castShadow = true;
+          shadowProxy.receiveShadow = false;
+          const glbWrapper = new THREE.Group();
+          glbWrapper.add(model, shadowProxy);
+
+          // Hide procedural hull & wheels, preserving Stage 5 aoPlane, tailGroundGlow, beamGroup & volumetric nitro flame
+          visual.bodyGroup.children.forEach((ch) => {
+            if (ch !== visual.flameGroup && ch !== visual.beamGroup && ch !== visual.tailGlowLight) ch.visible = false;
+          });
+          if (visual.proceduralWheels) visual.proceduralWheels.forEach((w) => { w.pivot.visible = false; });
+
+          if (visual.glbGroup) {
+            disposeObject3D(visual.glbGroup);
+            visual.bodyGroup.remove(visual.glbGroup);
+          }
+          visual.glbGroup = glbWrapper;
+          visual.glbTailMats = tailMats;
+          visual.activeWing = null;
+          if (visual.flameGroup) {
+            visual.flameGroup.position.set(0, 0.06, -0.02);
           }
           // Seat GLB flush on root y = 0.0 (offsetting against bodyGroup.position.y = 0.095)
           glbWrapper.position.set(0, -0.095, 0);
@@ -7262,13 +7486,13 @@
         ].filter(Boolean));
         const sharedMats = new Set([asphaltMat, _sharedFlameOuterMat, _sharedFlameCoreMat, _sharedPortGlowMat, _sharedExhaustTitaniumMat, _sharedContactShadowMat].filter(Boolean));
         root.traverse((obj) => {
-          if (obj.geometry && !_p1SharedGeo.has(obj.geometry) && !_venenoSharedGeo.has(obj.geometry) && typeof obj.geometry.dispose === 'function') obj.geometry.dispose();
+          if (obj.geometry && !_p1SharedGeo.has(obj.geometry) && !_venenoSharedGeo.has(obj.geometry) && !_ferrariSharedGeo.has(obj.geometry) && typeof obj.geometry.dispose === 'function') obj.geometry.dispose();
           if (obj.material) {
             const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
             for (const m of mats) {
-              if (!m || sharedMats.has(m) || _p1SharedMats.has(m) || _venenoSharedMats.has(m)) continue;
+              if (!m || sharedMats.has(m) || _p1SharedMats.has(m) || _venenoSharedMats.has(m) || _ferrariSharedMats.has(m)) continue;
               for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap']) {
-                if (m[k] && !sharedTex.has(m[k]) && !_p1SharedTex.has(m[k]) && !_venenoSharedTex.has(m[k]) && typeof m[k].dispose === 'function') m[k].dispose();
+                if (m[k] && !sharedTex.has(m[k]) && !_p1SharedTex.has(m[k]) && !_venenoSharedTex.has(m[k]) && !_ferrariSharedTex.has(m[k]) && typeof m[k].dispose === 'function') m[k].dispose();
               }
               if (typeof m.dispose === 'function') m.dispose();
             }
