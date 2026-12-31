@@ -1367,10 +1367,10 @@
 
             <button class="car-option" data-car="koenigsegg">
               <div class="car-header">
-                <span class="car-name">VALKYRIE JESKO</span>
+                <span class="car-name">KOENIGSEGG JESKO ABSOLUT</span>
                 <span class="car-swatch" style="background:#f8fafc;"></span>
               </div>
-              <div class="car-spec">Koenigsegg &bull; Pearl</div>
+              <div class="car-spec">Jesko Absolut &bull; Pearl</div>
               <div class="stat-bars">
                 <div class="stat-row"><span>SPD</span><div class="stat-track"><div class="stat-fill" style="width:100%"></div></div></div>
                 <div class="stat-row"><span>ACC</span><div class="stat-track"><div class="stat-fill" style="width:95%"></div></div></div>
@@ -1380,7 +1380,7 @@
 
             <button class="car-option" data-car="bugatti">
               <div class="car-header">
-                <span class="car-name">CHIRON W16</span>
+                <span class="car-name">BUGATTI CHIRON</span>
                 <span class="car-swatch" style="background:#2563eb;"></span>
               </div>
               <div class="car-spec">Bugatti W16 &bull; Glossy</div>
@@ -1393,10 +1393,10 @@
 
             <button class="car-option" data-car="bmw">
               <div class="car-header">
-                <span class="car-name">M4 GT3-CSL</span>
+                <span class="car-name">BMW F22 EUROFIGHTER</span>
                 <span class="car-swatch" style="background:#059669;"></span>
               </div>
-              <div class="car-spec">BMW GT3 &bull; Matte</div>
+              <div class="car-spec">BMW Eurofighter &bull; Matte</div>
               <div class="stat-bars">
                 <div class="stat-row"><span>SPD</span><div class="stat-track"><div class="stat-fill" style="width:86%"></div></div></div>
                 <div class="stat-row"><span>ACC</span><div class="stat-track"><div class="stat-fill" style="width:90%"></div></div></div>
@@ -1743,15 +1743,15 @@
           maxSpeed: 64, accel: 32, grip: 1.30, driftSlip: 0.42, steerSpeed: 2.84
         },
         koenigsegg: {
-          id: 'koenigsegg', name: 'VALKYRIE JESKO', color: 0xf8fafc, accent: 0x0f172a, caliper: 0x38bdf8, finish: 'chrome',
+          id: 'koenigsegg', name: 'KOENIGSEGG JESKO ABSOLUT', color: 0xf8fafc, accent: 0x0f172a, caliper: 0x38bdf8, finish: 'chrome',
           maxSpeed: 70, accel: 34, grip: 1.18, driftSlip: 0.47, steerSpeed: 2.68
         },
         bugatti: {
-          id: 'bugatti', name: 'CHIRON W16', color: 0x1d63ff, accent: 0x0b101d, caliper: 0x60a5fa, finish: 'glossy',
+          id: 'bugatti', name: 'BUGATTI CHIRON', color: 0x1d63ff, accent: 0x0b101d, caliper: 0x60a5fa, finish: 'glossy',
           maxSpeed: 70, accel: 36, grip: 1.12, driftSlip: 0.50, steerSpeed: 2.56
         },
         bmw: {
-          id: 'bmw', name: 'M4 GT3-CSL', color: 0x05b57c, accent: 0x111827, caliper: 0xfacc15, finish: 'matte',
+          id: 'bmw', name: 'BMW F22 EUROFIGHTER', color: 0x05b57c, accent: 0x111827, caliper: 0xfacc15, finish: 'matte',
           maxSpeed: 62, accel: 31, grip: 1.20, driftSlip: 0.58, steerSpeed: 2.76
         },
         mercedes_amg: {
@@ -6022,6 +6022,8 @@
           attachBuiltInFerrariGLBToVisual(visual, bodyColor, finishKey);
         } else if (mId === 'mclaren') {
           attachBuiltInMcLarenGLBToVisual(visual, bodyColor, finishKey);
+        } else if (typeof BUILT_IN_CAR_GLB_CONFIG !== 'undefined' && BUILT_IN_CAR_GLB_CONFIG[mId]) {
+          attachBuiltInCarGLBToVisual(mId, visual, bodyColor, finishKey);
         }
         return visual;
       }
@@ -6962,6 +6964,269 @@
         });
       }
 
+      // Reusable Built-in Car GLB Loader (koenigsegg, bugatti, bmw — Galaxy A17 optimized)
+      const BUILT_IN_CAR_GLB_CONFIG = {
+        koenigsegg: {
+          url: './models/koenigsegg.glb',
+          length: 4.75,
+          rotateY: 0,
+          paintMatch: ['paint_material'],
+          tailMatch: ['lightemissiveb_material'],
+          tireMatch: ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'],
+          wheelNames: ['WHEEL_FL', 'WHEEL_FR', 'WHEEL_RL', 'WHEEL_RR'],
+          proxySize: [1.96, 0.72, 4.45],
+          proxyY: 0.50,
+          flamePos: [0, 0.05, -0.08],
+          tintPaint: true
+        },
+        bugatti: {
+          url: './models/bugatti.glb',
+          length: 4.68,
+          rotateY: 0,
+          paintMatch: ['lod_a_body_mm_ext_mat', 'mm_ext_mat'],
+          tailMatch: ['mm_lights_mat'],
+          tireMatch: ['tyre', 'wheel'],
+          wheelNames: [],
+          proxySize: [2.02, 0.74, 4.38],
+          proxyY: 0.52,
+          flamePos: [0, 0.05, -0.05],
+          tintPaint: false
+        },
+        bmw: {
+          url: './models/bmw.glb',
+          length: 4.65,
+          rotateY: 0,
+          paintMatch: ['remap__prim_env_2_spec'],
+          tailMatch: [],
+          tireMatch: ['ad08_sidewall', 'wheelz'],
+          wheelNames: [],
+          proxySize: [1.96, 0.78, 4.35],
+          proxyY: 0.54,
+          flamePos: [0, 0.05, -0.05],
+          tintPaint: false
+        }
+      };
+      const _carGLBPromises = {};
+      const _carGLBSharedTex = new Set();
+      const _carGLBSharedGeo = new Set();
+      const _carGLBSharedMats = new Set();
+
+      function _matchAny(str, arr) {
+        const s = (str || '').toLowerCase();
+        return arr && arr.some((p) => s.includes(p));
+      }
+
+      function loadBuiltInCarGLB(id) {
+        if (_carGLBPromises[id]) return _carGLBPromises[id];
+        const cfg = BUILT_IN_CAR_GLB_CONFIG[id];
+        if (!cfg) return Promise.resolve(null);
+        _carGLBPromises[id] = new Promise((resolve) => {
+          if (typeof THREE.GLTFLoader === 'undefined') { resolve(null); return; }
+          try {
+            const loader = new THREE.GLTFLoader();
+            loader.load(cfg.url, (gltf) => {
+              const proto = gltf && gltf.scene;
+              if (!proto) { resolve(null); return; }
+              if (cfg.rotateY) proto.rotation.y = cfg.rotateY;
+              proto.updateMatrixWorld(true);
+              const rawBox = new THREE.Box3();
+              const _tmpV = new THREE.Vector3();
+              proto.traverse((ch) => {
+                if (ch.isMesh && ch.geometry && ch.geometry.attributes && ch.geometry.attributes.position) {
+                  const pos = ch.geometry.attributes.position;
+                  for (let i = 0; i < pos.count; i++) {
+                    _tmpV.fromBufferAttribute(pos, i).applyMatrix4(ch.matrixWorld);
+                    rawBox.expandByPoint(_tmpV);
+                  }
+                }
+              });
+              const rawSize = rawBox.getSize(new THREE.Vector3());
+              const rawLen = Math.max(rawSize.x, rawSize.z) || 1;
+              const scale = (cfg.length || 4.65) / rawLen;
+              proto.scale.setScalar(scale);
+              if (rawSize.x > rawSize.z * 1.15) proto.rotation.y += Math.PI / 2;
+              proto.updateMatrixWorld(true);
+
+              const scaledBox = new THREE.Box3();
+              let tireMinY = Infinity;
+              proto.traverse((ch) => {
+                if (ch.isMesh && ch.geometry && ch.geometry.attributes && ch.geometry.attributes.position) {
+                  const pos = ch.geometry.attributes.position;
+                  const nm = (ch.name || '').toLowerCase();
+                  const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
+                  const isTire = _matchAny(nm, cfg.tireMatch) || mats.some((m) => m && _matchAny(m.name, cfg.tireMatch));
+                  for (let i = 0; i < pos.count; i++) {
+                    _tmpV.fromBufferAttribute(pos, i).applyMatrix4(ch.matrixWorld);
+                    scaledBox.expandByPoint(_tmpV);
+                    if (isTire && _tmpV.y < tireMinY) tireMinY = _tmpV.y;
+                  }
+                }
+              });
+              const scaledCenter = scaledBox.getCenter(new THREE.Vector3());
+              const groundY = Number.isFinite(tireMinY) ? tireMinY : scaledBox.min.y;
+              proto.position.x -= scaledCenter.x;
+              proto.position.z -= scaledCenter.z;
+              proto.position.y -= groundY;
+              proto.updateMatrixWorld(true);
+
+              proto.traverse((child) => {
+                if (child.isMesh) {
+                  child.castShadow = false;
+                  child.receiveShadow = false;
+                  if (child.geometry) _carGLBSharedGeo.add(child.geometry);
+                  if (child.material) {
+                    const mats = Array.isArray(child.material) ? child.material : [child.material];
+                    for (const m of mats) {
+                      if (!m) continue;
+                      const isPaint = _matchAny(m.name, cfg.paintMatch);
+                      const isTail = _matchAny(m.name, cfg.tailMatch);
+                      if (!isPaint && !isTail) _carGLBSharedMats.add(m);
+                      for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap']) {
+                        if (m[k]) _carGLBSharedTex.add(m[k]);
+                      }
+                    }
+                  }
+                }
+              });
+              resolve(proto);
+            }, undefined, (err) => {
+              console.warn(`Built-in ${id} GLB unavailable — using procedural model:`, err);
+              resolve(null);
+            });
+          } catch (e) {
+            resolve(null);
+          }
+        });
+        return _carGLBPromises[id];
+      }
+
+      function attachBuiltInCarGLBToVisual(id, visual, bodyColor, finishKey) {
+        const cfg = BUILT_IN_CAR_GLB_CONFIG[id];
+        if (!cfg || !visual || state.customGLBBuffer) return;
+        loadBuiltInCarGLB(id).then((proto) => {
+          if (!proto || !visual || state.customGLBBuffer) return;
+          if (!visual.root || !visual.root.parent) return;
+
+          const model = proto.clone(true);
+          const fin = PAINT_FINISHES[finishKey] || PAINT_FINISHES.glossy;
+          const tailMats = [];
+          const wheelMap = new Map();
+          const clonedPaintMap = new Map();
+          const clonedTailMap = new Map();
+
+          model.traverse((child) => {
+            if (child.isMesh) {
+              child.castShadow = false;
+              child.receiveShadow = false;
+              if (child.material) {
+                const isArr = Array.isArray(child.material);
+                const mats = isArr ? child.material : [child.material];
+                const outMats = mats.map((m) => {
+                  if (!m) return m;
+                  if (_matchAny(m.name, cfg.paintMatch)) {
+                    if (!clonedPaintMap.has(m)) {
+                      const cm = m.clone();
+                      if (cfg.tintPaint && !cm.map) cm.color.setHex(bodyColor);
+                      else if (cfg.tintPaint) cm.color.setHex(bodyColor);
+                      cm.metalness = fin.metalness;
+                      cm.roughness = fin.roughness;
+                      cm.envMapIntensity = Math.max(1.30, fin.envMapIntensity || 1.50);
+                      clonedPaintMap.set(m, cm);
+                    }
+                    return clonedPaintMap.get(m);
+                  }
+                  if (_matchAny(m.name, cfg.tailMatch)) {
+                    if (!clonedTailMap.has(m)) {
+                      const tm = m.clone();
+                      if (tm.emissive) {
+                        tm.emissive.setRGB(0.92, 0.08, 0.06);
+                        tm.emissiveIntensity = 1.1;
+                      }
+                      clonedTailMap.set(m, tm);
+                      tailMats.push(tm);
+                    }
+                    return clonedTailMap.get(m);
+                  }
+                  return m;
+                });
+                child.material = isArr ? outMats : outMats[0];
+              }
+            }
+            if (cfg.wheelNames && cfg.wheelNames.includes(child.name)) {
+              wheelMap.set(child.name, child);
+            }
+          });
+
+          model.updateMatrixWorld(true);
+          const detectedWheels = [];
+          wheelMap.forEach((wheelNode, name) => {
+            if (!wheelNode.parent) return;
+            const wBox = new THREE.Box3();
+            const _tmpV = new THREE.Vector3();
+            wheelNode.traverse((ch) => {
+              if (ch.isMesh && ch.geometry && ch.geometry.attributes && ch.geometry.attributes.position) {
+                const pos = ch.geometry.attributes.position;
+                for (let i = 0; i < pos.count; i++) {
+                  _tmpV.fromBufferAttribute(pos, i).applyMatrix4(ch.matrixWorld);
+                  wBox.expandByPoint(_tmpV);
+                }
+              }
+            });
+            if (wBox.isEmpty()) return;
+            const wWorldCenter = wBox.getCenter(new THREE.Vector3());
+            const wLocalCenter = wheelNode.parent.worldToLocal(wWorldCenter.clone());
+            const isFront = (wWorldCenter.z > 0);
+            const side = (wWorldCenter.x >= 0) ? 1 : -1;
+            const pivot = new THREE.Group();
+            pivot.name = name + '_PIVOT';
+            pivot.position.copy(wLocalCenter);
+            const spinGroup = new THREE.Group();
+            spinGroup.name = name + '_SPIN';
+            wheelNode.parent.add(pivot);
+            pivot.add(spinGroup);
+            const nodeOffset = wheelNode.position.clone().sub(wLocalCenter);
+            wheelNode.position.copy(nodeOffset);
+            spinGroup.add(wheelNode);
+            detectedWheels.push({
+              pivot, spinGroup, isFront,
+              radius: 0.355, baseY: pivot.position.y,
+              side, suspOffset: 0
+            });
+          });
+
+          const ps = cfg.proxySize || [1.96, 0.72, 4.35];
+          const shadowProxyGeo = new THREE.BoxGeometry(ps[0], ps[1], ps[2]);
+          const shadowProxyMat = new THREE.MeshBasicMaterial({
+            color: 0x000000, transparent: false, colorWrite: false, depthWrite: false
+          });
+          const shadowProxy = new THREE.Mesh(shadowProxyGeo, shadowProxyMat);
+          shadowProxy.position.set(0, cfg.proxyY || 0.50, 0.0);
+          shadowProxy.castShadow = true;
+          shadowProxy.receiveShadow = false;
+          const glbWrapper = new THREE.Group();
+          glbWrapper.add(model, shadowProxy);
+
+          visual.bodyGroup.children.forEach((ch) => {
+            if (ch !== visual.flameGroup && ch !== visual.beamGroup && ch !== visual.tailGlowLight) ch.visible = false;
+          });
+          if (visual.proceduralWheels) visual.proceduralWheels.forEach((w) => { w.pivot.visible = false; });
+
+          if (visual.glbGroup) {
+            disposeObject3D(visual.glbGroup);
+            visual.bodyGroup.remove(visual.glbGroup);
+          }
+          visual.glbGroup = glbWrapper;
+          visual.glbTailMats = tailMats;
+          visual.activeWing = null;
+          if (visual.flameGroup && cfg.flamePos) {
+            visual.flameGroup.position.set(cfg.flamePos[0], cfg.flamePos[1], cfg.flamePos[2]);
+          }
+          glbWrapper.position.set(0, -0.095, 0);
+          visual.bodyGroup.add(glbWrapper);
+          if (detectedWheels.length > 0) visual.wheels = detectedWheels;
+        });
+      }
+
       // =========================================================================
       // POST-PROCESSING: FXAA ANTI-ALIASING + SSAO + BLOOM + MOTION BLUR + ACES
       // =========================================================================
@@ -7711,13 +7976,13 @@
         ].filter(Boolean));
         const sharedMats = new Set([asphaltMat, _sharedFlameOuterMat, _sharedFlameCoreMat, _sharedPortGlowMat, _sharedExhaustTitaniumMat, _sharedContactShadowMat].filter(Boolean));
         root.traverse((obj) => {
-          if (obj.geometry && !_p1SharedGeo.has(obj.geometry) && !_venenoSharedGeo.has(obj.geometry) && !_ferrariSharedGeo.has(obj.geometry) && !_mclarenSharedGeo.has(obj.geometry) && typeof obj.geometry.dispose === 'function') obj.geometry.dispose();
+          if (obj.geometry && !_p1SharedGeo.has(obj.geometry) && !_venenoSharedGeo.has(obj.geometry) && !_ferrariSharedGeo.has(obj.geometry) && !_mclarenSharedGeo.has(obj.geometry) && !_carGLBSharedGeo.has(obj.geometry) && typeof obj.geometry.dispose === 'function') obj.geometry.dispose();
           if (obj.material) {
             const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
             for (const m of mats) {
-              if (!m || sharedMats.has(m) || _p1SharedMats.has(m) || _venenoSharedMats.has(m) || _ferrariSharedMats.has(m) || _mclarenSharedMats.has(m)) continue;
+              if (!m || sharedMats.has(m) || _p1SharedMats.has(m) || _venenoSharedMats.has(m) || _ferrariSharedMats.has(m) || _mclarenSharedMats.has(m) || _carGLBSharedMats.has(m)) continue;
               for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap']) {
-                if (m[k] && !sharedTex.has(m[k]) && !_p1SharedTex.has(m[k]) && !_venenoSharedTex.has(m[k]) && !_ferrariSharedTex.has(m[k]) && !_mclarenSharedTex.has(m[k]) && typeof m[k].dispose === 'function') m[k].dispose();
+                if (m[k] && !sharedTex.has(m[k]) && !_p1SharedTex.has(m[k]) && !_venenoSharedTex.has(m[k]) && !_ferrariSharedTex.has(m[k]) && !_mclarenSharedTex.has(m[k]) && !_carGLBSharedTex.has(m[k]) && typeof m[k].dispose === 'function') m[k].dispose();
               }
               if (typeof m.dispose === 'function') m.dispose();
             }
